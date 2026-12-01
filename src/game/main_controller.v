@@ -46,6 +46,8 @@ wire busy1, busy2, reserved1, reserved2, move1, move2, assign1, assign2;
 wire playerboard1, playerboard2, playerstopped, guardstopped;
 wire riding1, riding2;
 wire [3:0] npcRiders1, npcRiders2;
+wire [2:0] npcExitFloor1, npcExitFloor2;
+wire [1:0] npcExitCount1, npcExitCount2;
 wire requestAccepted;
 wire roundActive = gamestate == 3'd1 || gamestate == 3'd2 || gamestate == 3'd3;
 
@@ -118,7 +120,8 @@ elevator_trip trip1 (
     .pickupPrimary(primary1), .pickupUp(up1), .pickupPlayer(takePlayer1),
     .pickupSeats(seats1), .pickupGranted(grant1), .boardingCount(boardingCount),
     .boardingDest(boardingDest), .playerBoard(playerboard1),
-    .carMove(move1), .carTarget(targetfloor1), .npcRiders(npcRiders1)
+    .carMove(move1), .carTarget(targetfloor1), .npcRiders(npcRiders1),
+    .npcExitFloor(npcExitFloor1), .npcExitCount(npcExitCount1)
 );
 elevator_trip trip2 (
     .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign2), .assignedPlayer(assignedPlayer),
@@ -129,7 +132,8 @@ elevator_trip trip2 (
     .pickupPrimary(primary2), .pickupUp(up2), .pickupPlayer(takePlayer2),
     .pickupSeats(seats2), .pickupGranted(grant2), .boardingCount(boardingCount),
     .boardingDest(boardingDest), .playerBoard(playerboard2),
-    .carMove(move2), .carTarget(targetfloor2), .npcRiders(npcRiders2)
+    .carMove(move2), .carTarget(targetfloor2), .npcRiders(npcRiders2),
+    .npcExitFloor(npcExitFloor2), .npcExitCount(npcExitCount2)
 );
 
 elevatorcontroller e1 (
@@ -180,6 +184,8 @@ vga_display display (
     .targetfloor(targetfloor), .currentfloor1(currentfloor1), .currentfloor2(currentfloor2),
     .busy1(reserved1), .busy2(reserved2), .A(A), .B(B), .operator(operator),
     .riding1(riding1), .riding2(riding2), .npcRiders1(npcRiders1), .npcRiders2(npcRiders2),
+    .npcExitFloor1(npcExitFloor1), .npcExitFloor2(npcExitFloor2),
+    .npcExitCount1(npcExitCount1), .npcExitCount2(npcExitCount2),
     .waitingCounts(waitingCounts),
     .VGA_R(red9), .VGA_G(green9), .VGA_B(blue9), .VGA_CLK(VGA_CLK),
     .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_BLANK_N(VGA_BLANK_N), .VGA_SYNC_N(VGA_SYNC_N)

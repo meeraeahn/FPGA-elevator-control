@@ -1,5 +1,6 @@
 module elevator_trip #(
-    parameter [25:0] PICKUP_CYCLES = 26'd50_000_000
+    parameter [25:0] PICKUP_CYCLES = 26'd50_000_000,
+    parameter [25:0] EXIT_CYCLES = 26'd50_000_000
 ) (
     input clock, reset,
     input assigned, assignedPlayer,
@@ -16,13 +17,15 @@ module elevator_trip #(
     output playerBoard,
     output reg carMove,
     output reg [2:0] carTarget,
-    output reg [3:0] npcRiders
+    output reg [3:0] npcRiders,
+    output reg [2:0] npcExitFloor,
+    output reg [1:0] npcExitCount
 );
     localparam [2:0] IDLE = 0, APPROACH = 1, PICKUP = 2, BOARDING = 3,
                      DEPART = 4, TRAVEL = 5;
     reg [2:0] state;
     reg firstPickup, firstPlayer, goingUp;
-    reg [25:0] boardingTimer;
+    reg [25:0] boardingTimer, exitTimer;
     reg playerOnboard, playerBoarding;
     reg [2:0] playerStop;
     reg [1:0] npcStops [0:7];
@@ -70,12 +73,20 @@ module elevator_trip #(
             playerBoarding <= 0;
             playerStop <= 0;
             npcRiders <= 0;
+            npcExitFloor <= 0;
+            npcExitCount <= 0;
+            exitTimer <= 0;
             carMove <= 0;
             carTarget <= 0;
             for (index = 0; index < 8; index = index + 1)
                 npcStops[index] <= 0;
         end else begin
             carMove <= 0;
+            if (exitTimer != 0) begin
+                exitTimer <= exitTimer - 26'd1;
+                if (exitTimer == 26'd1)
+                    npcExitCount <= 0;
+            end
             case (state)
                 IDLE: if (assigned) begin
                     firstPickup <= 1;
@@ -116,6 +127,11 @@ module elevator_trip #(
                 end
                 TRAVEL: if (!carMove && !carBusy && currentFloor == carTarget) begin
                     npcRiders <= npcRiders - {2'b0, npcStops[currentFloor]};
+                    if (npcStops[currentFloor] != 0) begin
+                        npcExitFloor <= currentFloor;
+                        npcExitCount <= npcStops[currentFloor];
+                        exitTimer <= EXIT_CYCLES;
+                    end
                     npcStops[currentFloor] <= 0;
                     if (currentFloor == playerStop)
                         playerOnboard <= 0;

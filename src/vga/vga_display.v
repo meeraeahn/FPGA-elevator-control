@@ -12,6 +12,8 @@ module vga_display (
     input [2:0] currentfloor1, currentfloor2,
     input busy1, busy2, riding1, riding2,
     input [3:0] npcRiders1, npcRiders2,
+    input [2:0] npcExitFloor1, npcExitFloor2,
+    input [1:0] npcExitCount1, npcExitCount2,
     input [31:0] waitingCounts,
     input [3:0] A, B,
     input [1:0] operator,
@@ -42,6 +44,8 @@ module vga_display (
     reg [2:0] state, player, guard, money, target, elevator1, elevator2;
     reg moving1, moving2, playerInA, playerInB;
     reg [3:0] ridersA, ridersB;
+    reg [2:0] exitFloorA, exitFloorB;
+    reg [1:0] exitCountA, exitCountB;
     reg [31:0] floorWaitingCounts;
     reg [3:0] operandA, operandB;
     reg [1:0] operation;
@@ -66,6 +70,10 @@ module vga_display (
             playerInB <= reset && riding2;
             ridersA <= !reset ? 4'd0 : npcRiders1;
             ridersB <= !reset ? 4'd0 : npcRiders2;
+            exitFloorA <= !reset ? 3'd0 : npcExitFloor1;
+            exitFloorB <= !reset ? 3'd0 : npcExitFloor2;
+            exitCountA <= !reset ? 2'd0 : npcExitCount1;
+            exitCountB <= !reset ? 2'd0 : npcExitCount2;
             floorWaitingCounts <= !reset ? 32'd0 : waitingCounts;
             operandA <= !reset ? 4'd0 : A;
             operandB <= !reset ? 4'd0 : B;
@@ -155,6 +163,16 @@ module vga_display (
     wire [3:0] floorWaiting = floorWaitingCounts[4 * floorNumber +: 4];
     wire waitingDot = x >= 10'd256 && x < 10'd384 && {1'b0, x[6:4]} < floorWaiting && ((x[3:0] == 4'd8 && rowY >= 6'd19 && rowY <= 6'd21) || (rowY == 6'd20 && x[3:0] >= 4'd7 && x[3:0] <= 4'd9));
 
+    // Draw exit dots outward from each car, away from the shared queue.
+    wire [1:0] exitSlotA = ~x[4:3];
+    wire exitHallA = x >= 10'd192 && x < 10'd224 &&
+                     floorNumber == exitFloorA && exitSlotA < exitCountA;
+    wire exitHallB = x >= 10'd416 && x < 10'd448 &&
+                     floorNumber == exitFloorB && x[4:3] < exitCountB;
+    wire exitDot = (exitHallA || exitHallB) &&
+                   ((dotX == 3'd4 && rowY >= 6'd19 && rowY <= 6'd21) ||
+                    (rowY == 6'd20 && dotX >= 3'd3 && dotX <= 3'd5));
+
     // turning text into pixels 
     // decides what colour to send to the monitor for the current pixel (x, y)
     // 1. picks the colour underneath the text. 
@@ -212,7 +230,7 @@ module vga_display (
                     textY = carY - 6'd16;
                     ink = PLAYER;
                 end
-            end else if (waitingDot) begin  // npc in queue
+            end else if (waitingDot || exitDot) begin
                 color = NPC;
 
                 //which character to draw on a floor 
