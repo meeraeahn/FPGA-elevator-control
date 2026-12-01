@@ -1,207 +1,119 @@
-/* take inputs from other_users.v 
-    // this is from npcs 
+// Keep each floor's passengers in arrival order and dispatch the oldest
+// waiting floor that has no car assigned to its initial pickup.
+module queue (
+    input clock, reset, newreqvalid, reqaccepted,
+    input [2:0] newcurr, dest,
+    output newreqready,
+    output reg outreqvalid,
+    output reg [2:0] outcurr,
+    input pickupvalid, pickupPrimary, pickupUp,
+    input [2:0] pickupfloor,
+    input [1:0] pickupSeats,
+    output reg [1:0] boardingCount,
+    output reg [8:0] boardingDest,
+    output [7:0] waitingUp, waitingDown, firstUp,
+    output [7:0] waitingFloors,
+    output [31:0] waitingCounts
+);
+    reg [3:0] count [0:7];
+    reg [23:0] destinations [0:7];
+    reg [7:0] reserved;
+    reg [7:0] older [0:7];
+    wire [7:0] available;
 
-    reg [2:0] current, dest;
-    reg requestValid; 
-*/
+    genvar floor;
+    generate for (floor = 0; floor < 8; floor = floor + 1) begin : floor_status
+        wire [7:0] up, down;
+        assign waitingCounts[4*floor +: 4] = count[floor];
+        assign waitingFloors[floor] = count[floor] != 0;
+        assign available[floor] = waitingFloors[floor] && !reserved[floor];
+        assign firstUp[floor] = destinations[floor][2:0] > floor;
+        genvar passenger;
+        for (passenger = 0; passenger < 8; passenger = passenger + 1) begin : directions
+            wire [2:0] destination = destinations[floor][3*passenger +: 3];
+            assign up[passenger] = passenger < count[floor] && destination > floor;
+            assign down[passenger] = passenger < count[floor] && destination < floor;
+        end
+        assign waitingUp[floor] = |up;
+        assign waitingDown[floor] = |down;
+    end endgenerate
 
-/* take inputs from requestController.v 
-    // this is from the player 
+    integer candidate;
+    always @* begin
+        outreqvalid = |available;
+        outcurr = 0;
+        for (candidate = 0; candidate < 8; candidate = candidate + 1)
+            if (available[candidate] && !(|(older[candidate] & available)))
+                outcurr = candidate[2:0];
+    end
 
-    reg [2:0] requestedFloor;
-    reg requestValid;
-*/
-
-/*
-    will take in newcurr, dest, newreqvalid from either other_users or requestController
-    newcurr     : "newly added request's current floor"
-    dest        : "newly added request's destination floor"   // might not need in this module delete later if not needed 
-    newreqvalid : "newly added request's requestValid output"
-
-    output will be sent to elevatorAssignment.v module 
-    outcurr     : "current floor of the first person in queue"
-    outreqvalid : "requestValid of the first person in queue"
-*/
-
-/*
-    LOGIC:
-
-    first come first out fifo queue BUT
-        if multiple people are waiting on the same floor, onboard at the same time, no matter of their location in the queue 
-        therefore check the current floor of the first person in queue, and check if there are any other people 
-        behind, waiting on the same floor.
-        -> if there is/are, get them on the elevator altogehter 
-        -> none, only the first person in queue will get on
-*/
-
-module queue (clock, reset, newcurr, dest, reqaccepted, pickupvalid, pickupfloor, newreqvalid, outcurr, outreqvalid, boardingCount, boardingDest, newreqready, pickupBusy, waitingCounts);
-    parameter [25:0] PICKUP_CYCLES = 26'd50_000_000; // one second at 50 MHz.
-    // one second per floor (when boarding) number of persons does not matter
-    // just one second per boarding event 
-    input clock, reset, newreqvalid, reqaccepted, pickupvalid;
-    input [2:0] newcurr, dest, pickupfloor;
-
-    output outreqvalid, newreqready;
-    output[2:0] outcurr; 
-    output [3:0] boardingCount;
-    output [23:0] boardingDest;
-    output reg pickupBusy;
-    output [31:0] waitingCounts; // 4 bits per floor, floor 0 in bits 3:0
-    
-    wire enqueue, inready; 
-
-    reg [3:0] waitingCount [0:7];
-
-    assign waitingCounts[3:0]   = waitingCount[0];
-    assign waitingCounts[7:4]   = waitingCount[1];
-    assign waitingCounts[11:8]  = waitingCount[2];
-    assign waitingCounts[15:12] = waitingCount[3];
-    assign waitingCounts[19:16] = waitingCount[4];
-    assign waitingCounts[23:20] = waitingCount[5];
-    assign waitingCounts[27:24] = waitingCount[6];
-    assign waitingCounts[31:28] = waitingCount[7];
-    
-    reg [23:0] waitingDest [0:7];
-    reg [7:0] pickupAssigned;
-    reg [2:0] boardingFloor;
-    reg [25:0] pickupCounter;
-
-    wire needsPickup, acceptPassenger, boardGroup;
-    wire assigningPickup, startPickup, boardingNewRequestFloor;
-    wire [3:0] nextPassengerSlot;
-
-    assign assigningPickup = outreqvalid && reqaccepted;
-    // An elevator already at the pickup floor can accept and start pickup together.
-    assign startPickup = !pickupBusy && pickupvalid &&
-                         (pickupAssigned[pickupfloor] ||
-                          (assigningPickup && outcurr == pickupfloor));
-    assign boardGroup = pickupBusy && (pickupCounter == PICKUP_CYCLES - 26'd1);
-
-    // A new passenger arriving as a group boards starts the next pickup.
-    assign boardingNewRequestFloor = boardGroup && (newcurr == boardingFloor);
-    assign nextPassengerSlot = boardingNewRequestFloor ? 4'd0
-                                                        : waitingCount[newcurr];
-    assign needsPickup = (nextPassengerSlot == 4'd0);
-
-    assign newreqready = (nextPassengerSlot < 4'd8) && (!needsPickup || inready);
-    assign acceptPassenger = newreqvalid && newreqready;
-    assign enqueue = acceptPassenger && needsPickup;
-
-    // Latch on the clock edge with nonzero boardingCount, as pickupBusy clears.
-    // Only the first boardingCount destination slots are valid.
-    assign boardingDest = boardGroup ? waitingDest[boardingFloor] : 24'd0;
-
-    assign boardingCount = boardGroup ? waitingCount[boardingFloor] : 4'd0;
-
-    fifo FIFO1(clock, reset, enqueue, newcurr, inready,
-               outreqvalid, outcurr, reqaccepted);
-
-    integer floorIndex;
-    always @(posedge clock) begin
-        if (!reset) begin
-            pickupBusy <= 1'b0;
-            boardingFloor <= 3'd0;
-            pickupCounter <= 26'd0;
-            pickupAssigned <= 8'b0;
-            for (floorIndex = 0; floorIndex < 8; floorIndex = floorIndex + 1)
-                waitingCount[floorIndex] <= 4'd0;
-        end else begin
-            if (startPickup) begin
-                pickupBusy <= 1'b1;
-                boardingFloor <= pickupfloor;
-                pickupCounter <= 26'd0;
-            end else if (boardGroup) begin
-                pickupBusy <= 1'b0;
-            end else if (pickupBusy) begin
-                pickupCounter <= pickupCounter + 26'd1;
-            end
-
-            // The elevator accepted the pickup floor.
-            if (assigningPickup)
-                pickupAssigned[outcurr] <= 1'b1;
-
-            // The pickup delay finished, so the whole group boards.
-            if (boardGroup) begin
-                waitingCount[boardingFloor] <= 4'd0;
-                pickupAssigned[boardingFloor] <= 1'b0;
-            end
-
-            // Store the destination in the next free passenger slot.
-            if (acceptPassenger) begin
-                waitingDest[newcurr][3 * nextPassengerSlot +: 3] <= dest;
-                waitingCount[newcurr] <= nextPassengerSlot + 4'd1;
+    reg [23:0] remainingDest;
+    reg [3:0] remainingCount;
+    reg [2:0] passengerDest;
+    integer passenger;
+    always @* begin
+        boardingCount = 0;
+        boardingDest = 0;
+        remainingCount = 0;
+        remainingDest = 0;
+        for (passenger = 0; passenger < 8; passenger = passenger + 1) begin
+            passengerDest = destinations[pickupfloor][3*passenger +: 3];
+            if (passenger < count[pickupfloor]) begin
+                if (pickupvalid &&
+                    boardingCount < pickupSeats &&
+                    (pickupUp ? passengerDest > pickupfloor : passengerDest < pickupfloor)) begin
+                    boardingDest[3*boardingCount +: 3] = passengerDest;
+                    boardingCount = boardingCount + 2'd1;
+                end else begin
+                    remainingDest[3*remainingCount +: 3] = passengerDest;
+                    remainingCount = remainingCount + 4'd1;
+                end
             end
         end
     end
 
+    wire sameFloor = pickupvalid && pickupfloor == newcurr;
+    wire [3:0] enqueueSlot = sameFloor ? remainingCount : count[newcurr];
+    assign newreqready = enqueueSlot < 4'd8;
+    wire enqueue = newreqvalid && newreqready;
+    wire newFloor = enqueue && enqueueSlot == 0;
 
-endmodule 
-
-// fifo logic 
-/*
-    i am making this into a seperate module since 
-
-    new person request != push floor 
-    we want push to happen only when (new person request) && (that person is from a new floor)
-
-    if the new request is coming from an already-person-exisiting floor, just want to add person object 
-    inside the floorqueue array 
-
-    in contrary, pop will always be called whenever there is a request, and the entire floor queue will pop
-    meaning it could delete multiple npc objects at the same time 
-*/
-module fifo (clock, reset, invalid, infloor, inready, outvalid, outfloor, outready);
-    input clock, reset, invalid, outready;
-    input [2:0] infloor; 
-
-    output inready, outvalid;
-    output [2:0] outfloor;
-
-    // invalid/outvalid : acts like submit button, whatever is going on in this module doesn't matter
-    //                    until they are 1. then it gets passed to other modules/activates this module, etc. 
-
-    reg [2:0] floorQueue [0:7];     // each floor has its own queue, all persons waiting on same floor will be stored in each index together 
-    reg [2:0] head, tail;           // ehad and tail pointers
-    reg [3:0] count;                // min0, max8, number of pickup floors, not the number of people in queue 
-    wire push, pop;                 // 1 bit control wires (tells what to do)
-
-    assign outvalid = (count != 4'd0);
-    assign outfloor = floorQueue[head];
-    assign pop = outvalid && outready;
-
-    assign inready = (count != 4'd8) || pop;
-    // if inready is 0, that means all 8 floors have at least a person waiting 
-    // therefore should not push any more, since there are only 8 floors in the building 
-    
-    assign push = invalid && inready;
-
+    integer index;
     always @(posedge clock) begin
-        if (!reset) begin       // low sync reset 
-            head  <= 3'd0;
-            tail  <= 3'd0;
-            count <= 4'd0;
-
-        end else begin
-
-            // insertion/deletion (actual fifo logic) ================
-            if (push) begin     // insert at tail 
-                floorQueue[tail] <= infloor;
-                tail <= tail + 3'd1;
+        if (!reset) begin
+            reserved <= 0;
+            for (index = 0; index < 8; index = index + 1) begin
+                count[index] <= 0;
+                destinations[index] <= 0;
+                older[index] <= 0;
             end
+        end else begin
+            if (reqaccepted && outreqvalid)
+                reserved[outcurr] <= 1'b1;
+            if (pickupvalid && pickupPrimary)
+                reserved[pickupfloor] <= 1'b0;
 
-            if (pop) begin     // delete at head 
-                head <= head + 3'd1;
-            end 
-            //========================================================
-
-
-            // updating count (number of pickup floors) ==============
-            // if push and popped at the same clock edge, no need for count update 
-            if (push && !pop)
-                count <= count + 4'd1;
-            else if (pop && !push)
-                count <= count - 4'd1;
-            //========================================================
+            for (index = 0; index < 8; index = index + 1) begin
+                if (pickupvalid && pickupfloor == index) begin
+                    count[index] <= remainingCount;
+                    destinations[index] <= remainingDest;
+                end
+                if (enqueue && newcurr == index) begin
+                    count[index] <= enqueueSlot + 4'd1;
+                    if (sameFloor)
+                        destinations[index] <= remainingDest |
+                            ({21'd0, dest} << (3*enqueueSlot));
+                    else
+                        destinations[index][3*enqueueSlot +: 3] <= dest;
+                end
+                // Track relative age without a timestamp that can wrap.
+                if (newFloor) begin
+                    if (newcurr == index)
+                        older[index] <= 8'hff & ~(8'b1 << newcurr);
+                    else
+                        older[index][newcurr] <= 1'b0;
+                end
+            end
         end
     end
 endmodule

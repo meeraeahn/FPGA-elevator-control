@@ -1,82 +1,126 @@
-// Reserves one car from dispatch through pickup and the final drop-off.
 module elevator_trip #(
     parameter [25:0] PICKUP_CYCLES = 26'd50_000_000
 ) (
     input clock, reset,
     input assigned, assignedPlayer,
-    input [2:0] assignedFloor, playerDestination, currentFloor,
+    input [2:0] assignedFloor, currentFloor,
     input carBusy,
-    input npcPickupStart, npcPickupDone,
-    input [3:0] boardingCount,
-    input [23:0] boardingDest,
-    output reserved, npcPickupWaiting, playerBoard,
+    input playerWaiting,
+    input [2:0] playerFloor, playerDestination,
+    input [7:0] waitingUp, waitingDown, firstUp, waitingFloors,
+    output reserved, pickupWanted, pickupPrimary, pickupUp, pickupPlayer,
+    output [1:0] pickupSeats,
+    input pickupGranted,
+    input [1:0] boardingCount,
+    input [8:0] boardingDest,
+    output playerBoard,
     output reg carMove,
     output reg [2:0] carTarget,
-    output [3:0] npcRiders
+    output reg [3:0] npcRiders
 );
-    localparam [2:0] IDLE = 3'd0, TO_PICKUP = 3'd1, WAIT_NPC = 3'd2,
-                     BOARD_NPC = 3'd3, BOARD_PLAYER = 3'd4, NEXT_STOP = 3'd5,
-                     TO_STOP = 3'd6;
-    reg [2:0] state, pickupFloor;
-    reg playerTrip;
+    localparam [2:0] IDLE = 0, APPROACH = 1, PICKUP = 2, BOARDING = 3,
+                     DEPART = 4, TRAVEL = 5;
+    reg [2:0] state;
+    reg firstPickup, firstPlayer, goingUp;
     reg [25:0] boardingTimer;
-    reg [3:0] stopsLeft;
-    reg [23:0] stops;
+    reg playerOnboard, playerBoarding;
+    reg [2:0] playerStop;
+    reg [1:0] npcStops [0:7];
 
-    assign reserved = (state != IDLE) || assigned;
-    assign npcPickupWaiting = state == WAIT_NPC;
-    assign playerBoard = state == BOARD_PLAYER && boardingTimer == PICKUP_CYCLES - 26'd1;
-    assign npcRiders = playerTrip ? 4'd0 : stopsLeft;
+    assign reserved = state != IDLE || assigned;
+    assign pickupPrimary = firstPickup && !firstPlayer;
+    assign pickupUp = firstPickup ?
+        (firstPlayer ? playerDestination > currentFloor : firstUp[currentFloor]) :
+        goingUp;
+    assign pickupPlayer = (npcRiders < 4'd3 && !playerOnboard) &&
+        ((firstPickup && firstPlayer) ||
+         (playerWaiting && playerFloor == currentFloor &&
+          (!pickupPrimary || waitingFloors[currentFloor]) &&
+          (pickupUp ? playerDestination > currentFloor : playerDestination < currentFloor)));
+    wire playerSameFloor = firstPickup && firstPlayer && playerDestination == currentFloor;
+    assign pickupSeats = playerSameFloor ? 2'd0 : 2'd3 - npcRiders[1:0] - {1'b0, playerOnboard} -
+                         {1'b0, pickupPlayer};
+    wire npcWaiting = pickupUp ? waitingUp[currentFloor] : waitingDown[currentFloor];
+    assign pickupWanted = state == PICKUP &&
+        (pickupPrimary || pickupPlayer || (pickupSeats != 0 && npcWaiting));
+    assign playerBoard = state == BOARDING && playerBoarding &&
+                         boardingTimer == PICKUP_CYCLES - 26'd1;
 
+    integer floor;
+    integer stop;
+    reg [1:0] newStops [0:7];
+    always @* begin
+        for (floor = 0; floor < 8; floor = floor + 1) begin
+            newStops[floor] = npcStops[floor];
+            for (stop = 0; stop < 3; stop = stop + 1)
+                if (stop < boardingCount && boardingDest[3*stop +: 3] == floor)
+                    newStops[floor] = newStops[floor] + 2'd1;
+        end
+    end
+
+    integer index;
     always @(posedge clock) begin
         if (!reset) begin
             state <= IDLE;
-            pickupFloor <= 3'd0;
-            playerTrip <= 1'b0;
-            boardingTimer <= 26'd0;
-            stopsLeft <= 4'd0;
-            stops <= 24'd0;
-            carMove <= 1'b0;
-            carTarget <= 3'd0;
+            firstPickup <= 0;
+            firstPlayer <= 0;
+            goingUp <= 0;
+            boardingTimer <= 0;
+            playerOnboard <= 0;
+            playerBoarding <= 0;
+            playerStop <= 0;
+            npcRiders <= 0;
+            carMove <= 0;
+            carTarget <= 0;
+            for (index = 0; index < 8; index = index + 1)
+                npcStops[index] <= 0;
         end else begin
-            carMove <= 1'b0;
+            carMove <= 0;
             case (state)
                 IDLE: if (assigned) begin
-                    pickupFloor <= assignedFloor;
-                    playerTrip <= assignedPlayer;
+                    firstPickup <= 1;
+                    firstPlayer <= assignedPlayer;
                     carTarget <= assignedFloor;
-                    carMove <= 1'b1;
-                    state <= TO_PICKUP;
+                    carMove <= 1;
+                    state <= APPROACH;
                 end
-                TO_PICKUP: if (!carMove && !carBusy && currentFloor == pickupFloor) begin
-                    boardingTimer <= 26'd0;
-                    state <= playerTrip ? BOARD_PLAYER : WAIT_NPC;
+                APPROACH: if (!carMove && !carBusy && currentFloor == carTarget)
+                    state <= PICKUP;
+                PICKUP: if (pickupGranted) begin
+                    goingUp <= pickupUp;
+                    firstPickup <= 0;
+                    playerBoarding <= pickupPlayer;
+                    if (pickupPlayer) begin
+                        playerStop <= playerDestination;
+                        playerOnboard <= !playerSameFloor;
+                    end
+                    npcRiders <= npcRiders + {2'b0, boardingCount};
+                    for (index = 0; index < 8; index = index + 1)
+                        npcStops[index] <= newStops[index];
+                    boardingTimer <= 0;
+                    state <= (pickupPlayer || boardingCount != 0) ? BOARDING : DEPART;
+                end else if (!pickupWanted) begin
+                    state <= DEPART;
                 end
-                WAIT_NPC: if (npcPickupStart)
-                    state <= BOARD_NPC;
-                BOARD_NPC: if (npcPickupDone) begin
-                    stops <= boardingDest;
-                    stopsLeft <= boardingCount;
-                    state <= NEXT_STOP;
-                end
-                BOARD_PLAYER: if (playerBoard) begin
-                    stops <= {21'd0, playerDestination};
-                    stopsLeft <= 4'd1;
-                    state <= NEXT_STOP;
-                end else begin
+                BOARDING: if (boardingTimer == PICKUP_CYCLES - 26'd1)
+                    state <= DEPART;
+                else
                     boardingTimer <= boardingTimer + 26'd1;
-                end
-                NEXT_STOP: if (stopsLeft == 4'd0) begin
+                DEPART: if (npcRiders == 0 && !playerOnboard)
                     state <= IDLE;
-                end else begin
-                    carTarget <= stops[2:0];
-                    carMove <= 1'b1;
-                    stops <= stops >> 3;
-                    state <= TO_STOP;
+                else begin
+                    // Check each floor in order so later calls can be picked up.
+                    carTarget <= goingUp ? currentFloor + 3'd1 : currentFloor - 3'd1;
+                    carMove <= 1;
+                    state <= TRAVEL;
                 end
-                TO_STOP: if (!carMove && !carBusy && currentFloor == carTarget) begin
-                    stopsLeft <= stopsLeft - 4'd1;
-                    state <= NEXT_STOP;
+                TRAVEL: if (!carMove && !carBusy && currentFloor == carTarget) begin
+                    npcRiders <= npcRiders - {2'b0, npcStops[currentFloor]};
+                    npcStops[currentFloor] <= 0;
+                    if (currentFloor == playerStop)
+                        playerOnboard <= 0;
+                    // The last drop-off still allows a pickup in the same direction.
+                    state <= PICKUP;
                 end
                 default: state <= IDLE;
             endcase

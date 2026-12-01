@@ -1,81 +1,94 @@
 `timescale 1ns/1ps
 
 module queue_tb;
-    reg clock;
-    reg reset;
-    reg newreqvalid;
-    reg reqaccepted;
-    reg pickupvalid;
-    reg [2:0] newcurr;
-    reg [2:0] dest;
-    reg [2:0] pickupfloor;
-    wire outreqvalid;
-    wire newreqready;
+    reg clock = 0;
+    reg reset = 0;
+    reg newreqvalid = 0, reqaccepted = 0, pickupvalid = 0;
+    reg pickupPrimary = 0, pickupUp = 1;
+    reg [2:0] newcurr = 0, dest = 0, pickupfloor = 0;
+    reg [1:0] pickupSeats = 3;
+    wire outreqvalid, newreqready;
     wire [2:0] outcurr;
-    wire [3:0] boardingCount;
-    wire [23:0] boardingDest;
-    wire pickupBusy;
+    wire [1:0] boardingCount;
+    wire [8:0] boardingDest;
+    wire [7:0] waitingUp, waitingDown, firstUp;
     wire [31:0] waitingCounts;
 
-    queue #(.PICKUP_CYCLES(26'd5)) dut (
-        .clock(clock),
-        .reset(reset),
-        .newcurr(newcurr),
-        .dest(dest),
-        .reqaccepted(reqaccepted),
-        .pickupvalid(pickupvalid),
-        .pickupfloor(pickupfloor),
-        .newreqvalid(newreqvalid),
-        .outcurr(outcurr),
-        .outreqvalid(outreqvalid),
-        .boardingCount(boardingCount),
-        .boardingDest(boardingDest),
-        .newreqready(newreqready),
-        .pickupBusy(pickupBusy),
+    queue dut (
+        .clock(clock), .reset(reset), .newcurr(newcurr), .dest(dest),
+        .newreqvalid(newreqvalid), .newreqready(newreqready),
+        .reqaccepted(reqaccepted), .outcurr(outcurr), .outreqvalid(outreqvalid),
+        .pickupvalid(pickupvalid), .pickupfloor(pickupfloor),
+        .pickupPrimary(pickupPrimary), .pickupUp(pickupUp), .pickupSeats(pickupSeats),
+        .boardingCount(boardingCount), .boardingDest(boardingDest),
+        .waitingUp(waitingUp), .waitingDown(waitingDown), .firstUp(firstUp),
         .waitingCounts(waitingCounts)
     );
 
     always #10 clock = ~clock;
 
-    initial begin
-        clock = 0;
-        reset = 0;
-        newreqvalid = 0;
-        reqaccepted = 0;
-        pickupvalid = 0;
-        newcurr = 0;
-        dest = 0;
-        pickupfloor = 0;
+    task enqueue;
+        input [2:0] fromFloor, toFloor;
+        begin
+            @(negedge clock);
+            newcurr = fromFloor;
+            dest = toFloor;
+            newreqvalid = 1;
+            @(negedge clock);
+            newreqvalid = 0;
+        end
+    endtask
 
-        repeat (2) @(posedge clock);
+    initial begin
+        repeat (2) @(negedge clock);
         reset = 1;
 
-        @(negedge clock);
-        newcurr = 3'd3;
-        dest = 3'd6;
-        newreqvalid = 1;
-        @(posedge clock);
-        @(negedge clock);
-        newreqvalid = 0;
+        enqueue(3, 6);
+        enqueue(3, 1);
+        enqueue(3, 5);
+        enqueue(3, 7);
+        enqueue(3, 4);
+        enqueue(2, 7);
+        if (!outreqvalid || outcurr != 3 || !firstUp[3])
+            $fatal(1, "Expected floor 3 to dispatch first");
 
-        repeat (2) @(posedge clock);
-        if (!outreqvalid) begin
-            $display("FAIL: queue did not expose the new request");
-            $finish;
-        end
-
-        pickupfloor = 3'd3;
-        pickupvalid = 1;
         reqaccepted = 1;
-        @(posedge clock);
+        @(negedge clock);
+        reqaccepted = 0;
+        if (outcurr != 2 || !waitingUp[3] || !waitingDown[3])
+            $fatal(1, "Reservation should prevent duplicate dispatch and allow on-route pickup");
+
+        pickupfloor = 3;
+        pickupPrimary = 1;
+        pickupvalid = 1;
+        newcurr = 3;
+        dest = 0;
+        newreqvalid = 1;
+        #1;
+        if (boardingCount != 3 || boardingDest != {3'd7, 3'd5, 3'd6})
+            $fatal(1, "Expected the first three up riders");
         @(negedge clock);
         pickupvalid = 0;
-        reqaccepted = 0;
+        pickupPrimary = 0;
+        newreqvalid = 0;
+        #1;
+        if (waitingCounts[15:12] != 3 || !waitingDown[3] || !waitingUp[3] ||
+            firstUp[3] || outcurr != 3)
+            $fatal(1, "Expected opposite-direction, overflow, and new riders to remain");
 
-        repeat (20) @(posedge clock);
+        pickupfloor = 2;
+        pickupSeats = 1;
+        pickupvalid = 1;
+        #1;
+        if (boardingCount != 1 || boardingDest[2:0] != 7)
+            $fatal(1, "Expected the opportunistic pickup at floor 2");
+        @(negedge clock);
+        pickupvalid = 0;
+        #1;
+        if (waitingCounts[11:8] != 0 || outcurr != 3)
+            $fatal(1, "Expected floor 2 to be removed from the dispatch queue");
 
-        $display("PASS: queue smoke test completed (outcurr=%0d waitingCounts=%h)",
-                 outcurr, waitingCounts);
+        $display("PASS: queue direction, capacity, reservation and simultaneous enqueue");
         $finish;
     end
 endmodule
