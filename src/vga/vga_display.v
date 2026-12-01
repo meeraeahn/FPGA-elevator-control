@@ -32,8 +32,7 @@ module vga_display (
                      GUARD = 9'b111_011_100, MONEY = 9'b111_110_011,
                      ELEVATOR = 9'b011_101_111, NPC = 9'b111_000_000,
                      NPC_EXIT = 9'b000_111_000;
-    localparam [9:0] PLAYER_X = 10'd96, MONEY_X = 10'd544;
-    localparam [4:0] CLOSE_MOUTH_FRAME = 5'd12, END_SWALLOW_FRAME = 5'd24;
+    localparam [9:0] LEFT_HALL_X = 10'd96;
 
     wire [9:0] x, y;    // current scan coordinates 
     vga_timing timing (
@@ -52,26 +51,7 @@ module vga_display (
     reg [31:0] floorWaitingCounts;
     reg [3:0] operandA, operandB;
     reg [1:0] operation;
-    reg [9:0] pickupX;
-    reg [4:0] swallowFrame;
     wire frameEnd = VGA_CLK && x == 10'd799 && y == 10'd524;
-
-    // Start on the player's floor marker, then move eight pixels per frame.
-    always @(posedge clock) begin
-        if (!reset) begin
-            pickupX <= PLAYER_X;
-            swallowFrame <= 0;
-        end else if (frameEnd) begin
-            if (gamestate != WIN || state != WIN) begin
-                pickupX <= PLAYER_X;
-                swallowFrame <= 0;
-            end else if (pickupX < MONEY_X) begin
-                pickupX <= pickupX + 10'd8;
-            end else if (swallowFrame < END_SWALLOW_FRAME) begin
-                swallowFrame <= swallowFrame + 5'd1;
-            end
-        end
-    end
     /*
     reset == 0 == load the reset values. state becomes START, guard becomes floor 7, and the other registers become zero.
     reset == 1 and VGA_CLK == 1, x == 799, y == 524 == copy the live game inputs for the next frame
@@ -174,44 +154,39 @@ module vga_display (
     wire [2:0] dotX = carX[2:0];
     wire [2:0] dotY = carY[2:0];
     wire npcDot = carY < 6'd16 && dotIndex < riderCount &&
-                  ((dotX == 3'd4 && dotY >= 3'd3 && dotY <= 3'd5) ||
-                   (dotY == 3'd4 && dotX >= 3'd3 && dotX <= 3'd5));
+                  npcSprite(dotX, dotY);
 
-    // The hall between cars has eight waiting spots on each floor.
-    /*
-        selects the current floor’s count from your packed waitingCounts bus. 
-        +: 4 means: start at this bit and take four bits upward like ++4 
-        on floor 3 the starting bit is 4 * 3 = 12, so this selects bits [15:12]
-    */
+    // Eight queue spots fit between the guard and the left elevator's exit area.
     wire [3:0] floorWaiting = floorWaitingCounts[4 * floorNumber +: 4];
-    wire waitingDot = x >= 10'd256 && x < 10'd384 && {1'b0, x[6:4]} < floorWaiting && ((x[3:0] == 4'd8 && rowY >= 6'd19 && rowY <= 6'd21) || (rowY == 6'd20 && x[3:0] >= 4'd7 && x[3:0] <= 4'd9));
+    wire [7:0] waitingDots;
+    genvar spot;
+    generate for (spot = 0; spot < 8; spot = spot + 1) begin : queue_spot
+        localparam [9:0] CENTER_X = 10'd147 + 6 * spot;
+        assign waitingDots[spot] = spot < floorWaiting &&
+            ((x >= CENTER_X - 10'd1 && x <= CENTER_X + 10'd1 &&
+              rowY >= 6'd18 && rowY <= 6'd22) ||
+             (x >= CENTER_X - 10'd2 && x <= CENTER_X + 10'd2 &&
+              rowY >= 6'd19 && rowY <= 6'd21));
+    end endgenerate
+    wire waitingDot = |waitingDots;
 
-    // Draw exit dots outward from each car, away from the shared queue.
+    // Draw exit dots in the halls outside the two cars.
     wire [1:0] exitSlotA = ~x[4:3];
     wire exitHallA = x >= 10'd192 && x < 10'd224 &&
                      floorNumber == exitFloorA && exitSlotA < exitCountA;
     wire exitHallB = x >= 10'd416 && x < 10'd448 &&
                      floorNumber == exitFloorB && x[4:3] < exitCountB;
-    wire exitDot = (exitHallA || exitHallB) &&
-                   ((dotX == 3'd4 && rowY >= 6'd19 && rowY <= 6'd21) ||
-                    (rowY == 6'd20 && dotX >= 3'd3 && dotX <= 3'd5));
+    wire exitDot = (exitHallA || exitHallB) && rowY >= 6'd16 && rowY < 6'd24 &&
+                   npcSprite(dotX, rowY[2:0]);
 
-    wire pickupRow = state == WIN && floorNumber == money &&
-                     y >= 10'd112 && y < 10'd432;
-    wire [9:0] pickupLocalX = x - pickupX;
-    wire inPickupSprite = pickupRow && pickupLocalX < 10'd16 &&
-                          rowY >= 6'd12 && rowY < 6'd28;
-    wire atMoney = pickupX == MONEY_X;
-    wire moneyCollected = atMoney && swallowFrame >= CLOSE_MOUTH_FRAME;
-    wire swallowing = atMoney && swallowFrame < END_SWALLOW_FRAME;
-
-    // Clip the corners of the head and open a wedge toward the money.
-    wire [3:0] mouthX = pickupLocalX[3:0];
-    wire [3:0] mouthY = rowY[3:0] - 4'd12;
-    wire [2:0] centerX = mouthX[3] ? mouthX[2:0] : ~mouthX[2:0];
-    wire [2:0] centerY = mouthY[3] ? mouthY[2:0] : ~mouthY[2:0];
-    wire headPixel = ({1'b0, centerX} + {1'b0, centerY}) <= 4'd10;
-    wire mouthOpenPixel = !moneyCollected && mouthX >= 4'd7 && centerY <= centerX;
+    // Rounded five-pixel dots within the eight-pixel rider and exit slots.
+    function npcSprite;
+        input [2:0] dx, dy;
+        begin
+            npcSprite = (dx >= 3'd3 && dx <= 3'd5 && dy >= 3'd2 && dy <= 3'd6) ||
+                        (dx >= 3'd2 && dx <= 3'd6 && dy >= 3'd3 && dy <= 3'd5);
+        end
+    endfunction
 
     // turning text into pixels 
     // decides what colour to send to the monitor for the current pixel (x, y)
@@ -274,32 +249,26 @@ module vga_display (
                 color = NPC_EXIT;
             end else if (waitingDot) begin
                 color = NPC;
-
-                //which character to draw on a floor 
-                /*
-                    64–79	Floor number    every floor. adding 8'h30 converts the floor number to an ASCII digit
-                    96–111	    P	        the player’s floor while the player is outside both elevators
-                    128–143	    G	        guard’s floor
-                    544–559	    $	        money floor when the state is neither START nor 3'd6
-                */
             end else if (rowY >= 6'd12 && rowY < 6'd28) begin
                 textY = rowY - 6'd12;
                 textX = {6'd0, x[3:0]};
                 if (x >= 10'd64 && x < 10'd80)
                     textLine[127:120] = 8'h30 + {5'd0, floorNumber};
-                else if (x >= PLAYER_X && x < PLAYER_X + 10'd16 &&
-                         floorNumber == player && state != WIN && !playerInA && !playerInB) begin
-                    textLine[127:120] = "P"; ink = PLAYER;
+                else if (x >= LEFT_HALL_X && x < LEFT_HALL_X + 10'd16) begin
+                    if (floorNumber == money && state != START && state != 3'd6 &&
+                        state != WIN) begin
+                        textLine[127:120] = "$";
+                        ink = MONEY;
+                    end else if (floorNumber == player && !playerInA && !playerInB) begin
+                        textLine[127:120] = "P";
+                        ink = PLAYER;
+                    end
                 end else if (x >= 10'd128 && x < 10'd144 && floorNumber == guard) begin
                     textLine[127:120] = "G"; ink = GUARD;
-                end else if (x >= MONEY_X && x < MONEY_X + 10'd16 && floorNumber == money &&
-                             state != START && state != 3'd6 &&
-                             !(state == WIN && moneyCollected)) begin
-                    textLine[127:120] = "$"; ink = MONEY;
                 end
             end
         end else if (y >= 10'd24 && y < 10'd40 && x >= 10'd32 && x < 10'd288) begin
-            textLine = "ELEVATOR GAME   ";
+            textLine = "HEIST!          ";
             textX = x - 10'd32;
             textY = y - 10'd24;
         end else if (y >= 10'd48 && y < 10'd64 && x >= 10'd32 && x < 10'd288) begin
@@ -316,17 +285,6 @@ module vga_display (
                             8'h30 + {4'd0, operandB}, " = ?       "};
             else if (state == MOVING)
                 textLine[127:120] = 8'h30 + {5'd0, target};
-        end
-        if (inPickupSprite) begin
-            if (!swallowing) begin
-                textLine[127:120] = "P";
-                textX = pickupLocalX;
-                textY = rowY - 6'd12;
-                ink = PLAYER;
-            end else if (headPixel && !mouthOpenPixel) begin
-                textLine = "                ";
-                color = PLAYER;
-            end
         end
         textIndex = textX[7:4];
     end

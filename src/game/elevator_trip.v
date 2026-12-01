@@ -3,15 +3,14 @@ module elevator_trip #(
     parameter [25:0] EXIT_CYCLES = 26'd50_000_000
 ) (
     input clock, reset,
-    input assigned, assignedPlayer,
+    input assigned,
     input [2:0] assignedFloor, currentFloor,
     input carBusy,
-    input playerWaiting,
-    input [2:0] playerFloor, playerDestination,
-    input [7:0] waitingUp, waitingDown, firstUp, waitingFloors,
-    output reserved, pickupWanted, pickupPrimary, pickupUp, pickupPlayer,
+    input [2:0] playerDestination,
+    input [7:0] waitingUp, waitingDown, firstUp,
+    output reserved, pickupWanted, pickupPrimary, pickupUp,
     output [1:0] pickupSeats,
-    input pickupGranted,
+    input pickupGranted, boardingPlayer,
     input [1:0] boardingCount,
     input [8:0] boardingDest,
     output playerBoard,
@@ -24,28 +23,19 @@ module elevator_trip #(
     localparam [2:0] IDLE = 0, APPROACH = 1, PICKUP = 2, BOARDING = 3,
                      DEPART = 4, TRAVEL = 5;
     reg [2:0] state;
-    reg firstPickup, firstPlayer, goingUp;
+    reg firstPickup, goingUp;
     reg [25:0] boardingTimer, exitTimer;
     reg playerOnboard, playerBoarding;
     reg [2:0] playerStop;
     reg [1:0] npcStops [0:7];
 
     assign reserved = state != IDLE || assigned;
-    assign pickupPrimary = firstPickup && !firstPlayer;
-    assign pickupUp = firstPickup ?
-        (firstPlayer ? playerDestination > currentFloor : firstUp[currentFloor]) :
-        goingUp;
-    assign pickupPlayer = (npcRiders < 4'd3 && !playerOnboard) &&
-        ((firstPickup && firstPlayer) ||
-         (playerWaiting && playerFloor == currentFloor &&
-          (!pickupPrimary || waitingFloors[currentFloor]) &&
-          (pickupUp ? playerDestination > currentFloor : playerDestination < currentFloor)));
-    wire playerSameFloor = firstPickup && firstPlayer && playerDestination == currentFloor;
-    assign pickupSeats = playerSameFloor ? 2'd0 : 2'd3 - npcRiders[1:0] - {1'b0, playerOnboard} -
-                         {1'b0, pickupPlayer};
-    wire npcWaiting = pickupUp ? waitingUp[currentFloor] : waitingDown[currentFloor];
+    assign pickupPrimary = firstPickup;
+    assign pickupUp = firstPickup ? firstUp[currentFloor] : goingUp;
+    assign pickupSeats = 2'd3 - npcRiders[1:0] - {1'b0, playerOnboard};
+    wire ridersWaiting = pickupUp ? waitingUp[currentFloor] : waitingDown[currentFloor];
     assign pickupWanted = state == PICKUP &&
-        (pickupPrimary || pickupPlayer || (pickupSeats != 0 && npcWaiting));
+        (pickupPrimary || (pickupSeats != 0 && ridersWaiting));
     assign playerBoard = state == BOARDING && playerBoarding &&
                          boardingTimer == PICKUP_CYCLES - 26'd1;
 
@@ -66,7 +56,6 @@ module elevator_trip #(
         if (!reset) begin
             state <= IDLE;
             firstPickup <= 0;
-            firstPlayer <= 0;
             goingUp <= 0;
             boardingTimer <= 0;
             playerOnboard <= 0;
@@ -90,7 +79,6 @@ module elevator_trip #(
             case (state)
                 IDLE: if (assigned) begin
                     firstPickup <= 1;
-                    firstPlayer <= assignedPlayer;
                     carTarget <= assignedFloor;
                     carMove <= 1;
                     state <= APPROACH;
@@ -100,16 +88,16 @@ module elevator_trip #(
                 PICKUP: if (pickupGranted) begin
                     goingUp <= pickupUp;
                     firstPickup <= 0;
-                    playerBoarding <= pickupPlayer;
-                    if (pickupPlayer) begin
+                    playerBoarding <= boardingPlayer;
+                    if (boardingPlayer) begin
                         playerStop <= playerDestination;
-                        playerOnboard <= !playerSameFloor;
+                        playerOnboard <= playerDestination != currentFloor;
                     end
                     npcRiders <= npcRiders + {2'b0, boardingCount};
                     for (index = 0; index < 8; index = index + 1)
                         npcStops[index] <= newStops[index];
                     boardingTimer <= 0;
-                    state <= (pickupPlayer || boardingCount != 0) ? BOARDING : DEPART;
+                    state <= (boardingPlayer || boardingCount != 0) ? BOARDING : DEPART;
                 end else if (!pickupWanted) begin
                     state <= DEPART;
                 end

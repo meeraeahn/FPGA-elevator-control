@@ -47,6 +47,7 @@ module vga_font (input [7:0] character, input [2:0] x, y, output pixel);
             "*": glyph = 35'h02AEFBAA0;
             "=": glyph = 35'h001F07C00;
             "?": glyph = 35'h3A2221004;
+            "!": glyph = 35'h108421004;
             "$": glyph = 35'h11F4717C4;
             default: glyph = 35'd0;
         endcase

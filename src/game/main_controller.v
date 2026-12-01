@@ -52,34 +52,26 @@ wire requestAccepted;
 wire roundActive = gamestate == 3'd1 || gamestate == 3'd2 || gamestate == 3'd3;
 
 reg playerPending;
-reg assignedPlayer;
-wire [2:0] npcPickupFloor;
-wire npcRequest;
-wire wanted1, wanted2, primary1, primary2, up1, up2, takePlayer1, takePlayer2;
+wire [2:0] pickupFloor;
+wire queuedRequest;
+wire wanted1, wanted2, primary1, primary2, up1, up2;
 wire [1:0] seats1, seats2;
 wire grant1 = wanted1 && !requestAccepted;
 wire grant2 = wanted2 && !wanted1 && !requestAccepted;
-wire playerClaimed = (grant1 && takePlayer1) || (grant2 && takePlayer2);
-wire requestValid = roundActive && !wanted1 && !wanted2 && (playerPending || npcRequest);
-wire [2:0] requestedfloor = playerPending ? playerfloor : npcPickupFloor;
+wire requestValid = roundActive && !wanted1 && !wanted2 && queuedRequest;
+wire enqueuePlayer, queueReady;
 
 always @(posedge CLOCK_50) begin
-    if (!KEY[0]) begin
+    if (!KEY[0] || !roundActive)
         playerPending <= 1'b0;
-        assignedPlayer <= 1'b0;
-    end else begin
-        if (!roundActive || playerClaimed || (requestAccepted && assignedPlayer))
-            playerPending <= 1'b0;
-        if (move)
-            playerPending <= 1'b1;
-        // Match the request sampled by elevatorAssignment on this edge.
-        if (requestValid && !requestAccepted)
-            assignedPlayer <= playerPending;
-    end
+    else if (move)
+        playerPending <= 1'b1;
+    else if (enqueuePlayer && queueReady)
+        playerPending <= 1'b0;
 end
 
 elevatorAssignment assignment1 (
-    .clock(CLOCK_50), .reset(KEY[0]), .personfloor(requestedfloor),
+    .clock(CLOCK_50), .reset(KEY[0]), .personfloor(pickupFloor),
     .requestValid(requestValid), .floorA(currentfloor1), .floorB(currentfloor2),
     .busyA(reserved1), .busyB(reserved2), .targetA(assignedFloor1),
     .targetB(assignedFloor2), .assignA(assign1), .assignB(assign2),
@@ -88,49 +80,53 @@ elevatorAssignment assignment1 (
 
 wire [2:0] npcCurrent, npcDest;
 wire npcSpawn;
+wire enqueueNpc = npcSpawn && roundActive;
+// Break simultaneous arrivals in favor of the NPC; keep the player pending.
+assign enqueuePlayer = roundActive && playerPending && !enqueueNpc;
+wire boardingPlayer;
 wire [1:0] boardingCount;
 wire [8:0] boardingDest;
 wire [31:0] waitingCounts;
-wire [7:0] waitingUp, waitingDown, firstUp, waitingFloors;
+wire [7:0] waitingUp, waitingDown, firstUp;
 
 other_users npcs (
     .clock(CLOCK_50), .reset(KEY[0] && roundActive),
     .current(npcCurrent), .dest(npcDest), .requestValid(npcSpawn)
 );
 // Serialize queue claims. Each car times its own boarding stop.
-queue npcQueue (
-    .clock(CLOCK_50), .reset(KEY[0]), .newcurr(npcCurrent), .dest(npcDest),
-    .newreqvalid(npcSpawn && roundActive), .newreqready(),
-    .reqaccepted(requestAccepted && !assignedPlayer),
-    .outcurr(npcPickupFloor), .outreqvalid(npcRequest),
+queue passengerQueue (
+    .clock(CLOCK_50), .reset(KEY[0]),
+    .newcurr(enqueuePlayer ? playerfloor : npcCurrent),
+    .dest(enqueuePlayer ? targetfloor : npcDest),
+    .newreqvalid(enqueuePlayer || enqueueNpc), .newreqPlayer(enqueuePlayer),
+    .newreqready(queueReady), .reqaccepted(requestAccepted),
+    .outcurr(pickupFloor), .outreqvalid(queuedRequest),
     .pickupvalid(grant1 || grant2), .pickupfloor(grant1 ? currentfloor1 : currentfloor2),
     .pickupPrimary(grant1 ? primary1 : primary2), .pickupUp(grant1 ? up1 : up2),
     .pickupSeats(grant1 ? seats1 : seats2),
-    .boardingCount(boardingCount), .boardingDest(boardingDest),
-    .waitingUp(waitingUp), .waitingDown(waitingDown), .firstUp(firstUp), .waitingFloors(waitingFloors),
+    .boardingCount(boardingCount), .boardingDest(boardingDest), .boardingPlayer(boardingPlayer),
+    .waitingUp(waitingUp), .waitingDown(waitingDown), .firstUp(firstUp),
     .waitingCounts(waitingCounts)
 );
 
 elevator_trip trip1 (
-    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign1), .assignedPlayer(assignedPlayer),
+    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign1),
     .assignedFloor(assignedFloor1), .currentFloor(currentfloor1), .carBusy(busy1),
-    .playerWaiting(roundActive && playerPending), .playerFloor(playerfloor),
     .playerDestination(targetfloor), .waitingUp(waitingUp), .waitingDown(waitingDown),
-    .firstUp(firstUp), .waitingFloors(waitingFloors), .reserved(reserved1), .pickupWanted(wanted1),
-    .pickupPrimary(primary1), .pickupUp(up1), .pickupPlayer(takePlayer1),
-    .pickupSeats(seats1), .pickupGranted(grant1), .boardingCount(boardingCount),
+    .firstUp(firstUp), .reserved(reserved1), .pickupWanted(wanted1),
+    .pickupPrimary(primary1), .pickupUp(up1),
+    .pickupSeats(seats1), .pickupGranted(grant1), .boardingPlayer(boardingPlayer), .boardingCount(boardingCount),
     .boardingDest(boardingDest), .playerBoard(playerboard1),
     .carMove(move1), .carTarget(targetfloor1), .npcRiders(npcRiders1),
     .npcExitFloor(npcExitFloor1), .npcExitCount(npcExitCount1)
 );
 elevator_trip trip2 (
-    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign2), .assignedPlayer(assignedPlayer),
+    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign2),
     .assignedFloor(assignedFloor2), .currentFloor(currentfloor2), .carBusy(busy2),
-    .playerWaiting(roundActive && playerPending), .playerFloor(playerfloor),
     .playerDestination(targetfloor), .waitingUp(waitingUp), .waitingDown(waitingDown),
-    .firstUp(firstUp), .waitingFloors(waitingFloors), .reserved(reserved2), .pickupWanted(wanted2),
-    .pickupPrimary(primary2), .pickupUp(up2), .pickupPlayer(takePlayer2),
-    .pickupSeats(seats2), .pickupGranted(grant2), .boardingCount(boardingCount),
+    .firstUp(firstUp), .reserved(reserved2), .pickupWanted(wanted2),
+    .pickupPrimary(primary2), .pickupUp(up2),
+    .pickupSeats(seats2), .pickupGranted(grant2), .boardingPlayer(boardingPlayer), .boardingCount(boardingCount),
     .boardingDest(boardingDest), .playerBoard(playerboard2),
     .carMove(move2), .carTarget(targetfloor2), .npcRiders(npcRiders2),
     .npcExitFloor(npcExitFloor2), .npcExitCount(npcExitCount2)
