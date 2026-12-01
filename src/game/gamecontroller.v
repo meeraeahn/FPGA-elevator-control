@@ -1,9 +1,10 @@
-module gamecontroller(clk, reset, started, floorinput, floorvalid, correct, wrong, arrived, submit, caught, failcount, playerfloor, guardfloor, moneyfloor, gamestate, targetfloor, move, check, newgame, newquestion, pickmoney);
+module gamecontroller(clk, reset, started, floorinput, floorvalid, correct, wrong, arrived, submit, caught, failcount, playerfloor, guardfloor, moneyfloor, gamestate, targetfloor, move, check, newgame, newquestion, pickmoney, roundEnding);
 
 input [0:0] clk, reset, started, floorvalid, correct, wrong, arrived, submit, caught;
 input [2:0] playerfloor, guardfloor, moneyfloor, floorinput;
 input[1:0] failcount;
 output [2:0] gamestate;
+output roundEnding;
 output reg [2:0] targetfloor;
 output reg [0:0] move, check, newgame, newquestion, pickmoney;
 
@@ -124,5 +125,7 @@ always @(posedge clk) begin
     targetfloor <= floorinput;
 end
 
+// stop elevator updates on the same edge that enters a terminal state.
+assign roundEnding = nextstate == win || nextstate == lose;
 assign gamestate = currentstate; // output the game's current state
 endmodule

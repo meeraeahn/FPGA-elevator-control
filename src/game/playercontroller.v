@@ -1,5 +1,5 @@
 
-module playercontroller(clk, reset, playerboard1, playerboard2, currentfloor1, currentfloor2, targetfloor, playerfloor, playerstopped, arrived, riding1, riding2);
+module playercontroller(clk, reset, playerboard1, playerboard2, currentfloor1, currentfloor2, targetfloor, playerfloor, playerstopped, arrived, riding1, riding2, runEnabled);
 
 //purpose: track player floor and which elevator the player is riding
 
@@ -17,7 +17,7 @@ module playercontroller(clk, reset, playerboard1, playerboard2, currentfloor1, c
 // playerstopped = 1 when player is not riding
 // arrived = 1 for one clock cycle when player reaches destination
 
-input[0:0] clk, reset, playerboard1, playerboard2;
+input[0:0] clk, reset, playerboard1, playerboard2, runEnabled;
 input[2:0] currentfloor1, currentfloor2, targetfloor;
 
 output reg[2:0] playerfloor;
@@ -36,7 +36,7 @@ always @(posedge clk) begin
         currentstate <= waiting;
         playerfloor <= 3'd0;
         arrived <= 0;
-    end else begin
+    end else if (runEnabled) begin
 
         arrived <= 0; //ny default
 

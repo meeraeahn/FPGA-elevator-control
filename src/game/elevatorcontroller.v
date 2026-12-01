@@ -1,4 +1,4 @@
-module elevatorcontroller(clk, reset, move, targetfloor, currentfloor ,elevatordirection, arrival, playerstopped, busy);
+module elevatorcontroller(clk, reset, move, targetfloor, currentfloor ,elevatordirection, arrival, playerstopped, busy, runEnabled);
 
 //purpose of this module is to simulate elevator movement
 // when floors accessed->will move 1 floor per sec
@@ -17,7 +17,7 @@ module elevatorcontroller(clk, reset, move, targetfloor, currentfloor ,elevatord
 // playerstopped = tells us when the elevator has stopped (can get caught by guard, since caught is wehn elevators are stopped on same floor)
 // busy = tells elevatorassignment whether elevator is currently doing a trip (  1 = handling a request, 0 not)
 
-input[0:0] clk, reset, move;
+input[0:0] clk, reset, move, runEnabled;
 input[2:0] targetfloor;
 
 output[0:0] arrival, playerstopped, busy;
@@ -35,9 +35,9 @@ assign arrival = (currentfloor == savedtarget); //  arrival is 1 when currentlfo
 always @(posedge clk) begin
     if(!reset)
     moving <= 0;
-    else if(move == 1 && moving == 0) // accept movement request if not already moving
+    else if(runEnabled && move == 1 && moving == 0) // accept movement request if not already moving
     moving <= (currentfloor != targetfloor);
-    else if(arrival == 1)
+    else if(runEnabled && arrival == 1)
     moving <= 0;
 end
 
@@ -45,7 +45,7 @@ always @(posedge clk)begin
     
     if(!reset)begin
         savedtarget <= 3'd0;
-    end else if(move == 1 && moving == 0)begin
+    end else if(runEnabled && move == 1 && moving == 0)begin
         savedtarget <= targetfloor;
     end
 end
@@ -80,33 +80,29 @@ always @(posedge clk) begin
     //rESET LOGIC -> put player on floor 0 and reset elevators controls to 0
 if(!reset) begin
     currentstate <= 0;
-end else
+end else if (runEnabled)
     currentstate <= nextstate;
 end 
 
-// tIMER AND FLOOR MOVEMENT LOGIC
-
-reg [25:0] onesecondcounter; //26 bit needed
+// timer and floor movement logic
+reg [25:0] onesecondcounter;
 
 always @(posedge clk) begin
-    if(!reset) begin
+    if (!reset) begin
         onesecondcounter <= 26'd0;
         currentfloor <= 3'd0;
-    end
-    else if(moving == 0 || arrival == 1) begin //separately reset counter when idle or reached destination
-        onesecondcounter <= 26'd0;
-    end
-
-    else if(onesecondcounter == 26'd49999999) begin
-        onesecondcounter <= 26'd0;
-
-        if(currentstate == up)
-            currentfloor <= currentfloor + 1;
-        else if(currentstate == down)
-            currentfloor <= currentfloor - 1;
-    end
-    else begin
-        onesecondcounter <= onesecondcounter + 1;
+    end else if (runEnabled) begin
+        if (!moving || arrival) begin
+            onesecondcounter <= 26'd0;
+        end else if (onesecondcounter == 26'd49_999_999) begin
+            onesecondcounter <= 26'd0;
+            if (currentstate == up)
+                currentfloor <= currentfloor + 3'd1;
+            else if (currentstate == down)
+                currentfloor <= currentfloor - 3'd1;
+        end else begin
+            onesecondcounter <= onesecondcounter + 26'd1;
+        end
     end
 end
 

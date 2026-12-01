@@ -2,7 +2,7 @@ module elevator_trip #(
     parameter [25:0] PICKUP_CYCLES = 26'd50_000_000,
     parameter [25:0] EXIT_CYCLES = 26'd50_000_000
 ) (
-    input clock, reset,
+    input clock, reset, runEnabled,
     input assigned,
     input [2:0] assignedFloor, currentFloor,
     input carBusy,
@@ -81,7 +81,7 @@ module elevator_trip #(
             carTarget <= 0;
             for (index = 0; index < 8; index = index + 1)
                 npcStops[index] <= 0;
-        end else begin
+        end else if (runEnabled) begin
             carMove <= 0;
             if (exitTimer != 0) begin
                 exitTimer <= exitTimer - 26'd1;

@@ -21,6 +21,7 @@ output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N;
 
 wire [7:0] receiveddata;
 wire [0:0] receiveddataen, started, floorvalid, submit, correct, wrong, arrived, caught, move,check, newgame, newquestion, pickmoney;
+wire roundEnding;
 wire [2:0] gamestate, floorinput, playerfloor, guardfloor, moneyfloor, targetfloor;
 wire[1:0] failcount, operator;
 wire [3:0] A, B;
@@ -34,7 +35,7 @@ PS2_Controller ps2(.CLOCK_50(CLOCK_50), .reset(~KEY[0]), .PS2_CLK(PS2_CLK), .PS2
 keyboardcontroller keyboard(.receiveddata(receiveddata), .receiveddataen(receiveddataen), .clk(CLOCK_50), .reset(KEY[0]), .gamestate(gamestate), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .submit(submit), .finalanswer(finalanswer));
 
 //cONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
-gamecontroller game(.clk(CLOCK_50), .reset(KEY[0]), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .correct(correct), .wrong(wrong), .arrived(arrived), .submit(submit), .caught(caught), .failcount(failcount), .playerfloor(playerfloor), .guardfloor(guardfloor), .moneyfloor(moneyfloor), .gamestate(gamestate), .targetfloor(targetfloor), .check(check), .newgame(newgame), .newquestion(newquestion), .pickmoney(pickmoney), .move(move));
+gamecontroller game(.clk(CLOCK_50), .reset(KEY[0]), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .correct(correct), .wrong(wrong), .arrived(arrived), .submit(submit), .caught(caught), .failcount(failcount), .playerfloor(playerfloor), .guardfloor(guardfloor), .moneyfloor(moneyfloor), .gamestate(gamestate), .targetfloor(targetfloor), .check(check), .newgame(newgame), .newquestion(newquestion), .pickmoney(pickmoney), .move(move), .roundEnding(roundEnding));
 
 //cONNECT MATH MODULE
 math math1(.clock(CLOCK_50), .start(newquestion), .reset(KEY[0]), .playerans(finalanswer), .enter(check), .A(A), .B(B), .operator(operator), .correct(correct), .failed(), .wrong(wrong), .failcount(failcount));
@@ -49,15 +50,16 @@ wire [3:0] npcRiders1, npcRiders2;
 wire [2:0] npcExitFloor1, npcExitFloor2;
 wire [1:0] npcExitCount1, npcExitCount2;
 wire requestAccepted;
-wire roundActive = gamestate == 3'd1 || gamestate == 3'd2 || gamestate == 3'd3;
+wire roundActive = !roundEnding &&
+    (gamestate == 3'd1 || gamestate == 3'd2 || gamestate == 3'd3);
 
 reg playerPending;
 wire [2:0] pickupFloor;
 wire queuedRequest;
 wire wanted1, wanted2, primary1, primary2, up1, up2;
 wire [1:0] seats1, seats2;
-wire grant1 = wanted1 && !requestAccepted;
-wire grant2 = wanted2 && !wanted1 && !requestAccepted;
+wire grant1 = roundActive && wanted1 && !requestAccepted;
+wire grant2 = roundActive && wanted2 && !wanted1 && !requestAccepted;
 wire requestValid = roundActive && !wanted1 && !wanted2 && queuedRequest;
 wire enqueuePlayer, queueReady;
 
@@ -125,7 +127,7 @@ queue passengerQueue (
     .newcurr(enqueueFloor),
     .dest(enqueueDestination),
     .newreqvalid(enqueuePlayer || enqueueNpc), .newreqPlayer(enqueuePlayer),
-    .newreqready(queueReady), .reqaccepted(requestAccepted),
+    .newreqready(queueReady), .reqaccepted(roundActive && requestAccepted),
     .outcurr(pickupFloor), .outreqvalid(queuedRequest),
     .pickupvalid(grant1 || grant2), .pickupfloor(boardingFloor),
     .pickupPrimary(boardingPrimary), .pickupUp(boardingUp),
@@ -136,7 +138,7 @@ queue passengerQueue (
 );
 
 elevator_trip trip1 (
-    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign1),
+    .clock(CLOCK_50), .reset(KEY[0]), .runEnabled(roundActive), .assigned(assign1),
     .assignedFloor(assignedFloor1), .currentFloor(currentfloor1), .carBusy(busy1),
     .playerDestination(targetfloor), .waitingUp(waitingUp), .waitingDown(waitingDown),
     .firstUp(firstUp), .reserved(reserved1), .pickupWanted(wanted1),
@@ -147,7 +149,7 @@ elevator_trip trip1 (
     .npcExitFloor(npcExitFloor1), .npcExitCount(npcExitCount1)
 );
 elevator_trip trip2 (
-    .clock(CLOCK_50), .reset(KEY[0]), .assigned(assign2),
+    .clock(CLOCK_50), .reset(KEY[0]), .runEnabled(roundActive), .assigned(assign2),
     .assignedFloor(assignedFloor2), .currentFloor(currentfloor2), .carBusy(busy2),
     .playerDestination(targetfloor), .waitingUp(waitingUp), .waitingDown(waitingDown),
     .firstUp(firstUp), .reserved(reserved2), .pickupWanted(wanted2),
@@ -159,16 +161,16 @@ elevator_trip trip2 (
 );
 
 elevatorcontroller e1 (
-    .clk(CLOCK_50), .reset(KEY[0]), .move(move1), .targetfloor(targetfloor1),
+    .clk(CLOCK_50), .reset(KEY[0]), .runEnabled(roundActive), .move(move1), .targetfloor(targetfloor1),
     .currentfloor(currentfloor1), .busy(busy1)
 );
 elevatorcontroller e2 (
-    .clk(CLOCK_50), .reset(KEY[0]), .move(move2), .targetfloor(targetfloor2),
+    .clk(CLOCK_50), .reset(KEY[0]), .runEnabled(roundActive), .move(move2), .targetfloor(targetfloor2),
     .currentfloor(currentfloor2), .busy(busy2)
 );
 
 playercontroller player (
-    .clk(CLOCK_50), .reset(KEY[0]), .playerboard1(playerboard1),
+    .clk(CLOCK_50), .reset(KEY[0]), .runEnabled(roundActive), .playerboard1(playerboard1),
     .playerboard2(playerboard2), .currentfloor1(currentfloor1),
     .currentfloor2(currentfloor2), .targetfloor(targetfloor),
     .playerfloor(playerfloor), .playerstopped(playerstopped), .arrived(arrived),
