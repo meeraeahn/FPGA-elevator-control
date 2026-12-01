@@ -17,14 +17,14 @@ module vga_display (
     input [31:0] waitingCounts,
     input [3:0] A, B,
     input [1:0] operator,
-    output [2:0] VGA_R, VGA_G, VGA_B,   // rGB combos
+    output [2:0] VGA_R, VGA_G, VGA_B,   // RGB combos
     output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N 
     // exposes the pixel clock, horizontal sync, vertical sync, blanking, 
     // & sync outputs from vga_timing.
 );
     localparam [2:0] START = 3'd0, SELECT = 3'd1, MATH = 3'd2,
                      MOVING = 3'd3, WIN = 3'd4, LOSE = 3'd5;
-    // rGB, three bits per channel.
+    // RGB, three bits per channel.
 
     // setting colors defaults 
     localparam [8:0] BACKGROUND = 9'b000_000_001, PANEL = 9'b001_001_010,
@@ -209,7 +209,7 @@ module vga_display (
     wire exitDot = (exitHallA || exitHallB) && rowY >= 6'd16 && rowY < 6'd24 &&
                    npcSprite(dotX, rowY[2:0]);
 
-    // rounded five-pixel dots within the eight-pixel rider and exit slots.
+    // Rounded five-pixel dots within the eight-pixel rider and exit slots.
     function npcSprite;
         input [2:0] dx, dy;
         begin

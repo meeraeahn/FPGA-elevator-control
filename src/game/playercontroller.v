@@ -3,7 +3,7 @@ module playercontroller(clk, reset, playerboard1, playerboard2, currentfloor1, c
 
 //purpose: track player floor and which elevator the player is riding
 
-//iNPUTS
+//INPUTS
 // clk = clock
 // reset = active low reset, player starts at floor 0
 // playerboard1 = player boards elevator 1
@@ -12,7 +12,7 @@ module playercontroller(clk, reset, playerboard1, playerboard2, currentfloor1, c
 // currentfloor2 = elevator 2 current floor
 // targetfloor = player's destination floor
 
-//oUTPUTS
+//OUTPUTS
 // playerfloor = player's current floor
 // playerstopped = 1 when player is not riding
 // arrived = 1 for one clock cycle when player reaches destination
@@ -25,7 +25,7 @@ output[0:0] playerstopped;
 output reg[0:0] arrived;
 output riding1, riding2;
 
-//pLAYER STATE FSM
+//PLAYER STATE FSM
 parameter[1:0] waiting = 2'b00, elevator1 = 2'b01, elevator2 = 2'b10;
 
 reg[1:0] currentstate;
@@ -76,7 +76,7 @@ always @(posedge clk) begin
     end
 end
 
-//oUTPUT LOGIC
+//OUTPUT LOGIC
 assign playerstopped = (currentstate == waiting);
 assign riding1 = (currentstate == elevator1);
 assign riding2 = (currentstate == elevator2);

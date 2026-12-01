@@ -32,7 +32,7 @@ always @(posedge clock) begin
         requestValid <= 1'b0;
         prev <= 1'b1;
     end else begin
-        // kEY[1] = 0 when pressed; detect falling edge
+        // KEY[1] = 0 when pressed; detect falling edge
         prev <= requestButton;  // at rising clk edge, prev will recieve current button state 
 
         // store a request only if no request is pending

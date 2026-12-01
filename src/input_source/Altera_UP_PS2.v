@@ -1,51 +1,51 @@
 /*****************************************************************************
  *                                                                           *
- * module:       Altera_UP_PS2                                               *
- * description:                                                              *
- *      this module communicates with the PS2 core.                          *
+ * Module:       Altera_UP_PS2                                               *
+ * Description:                                                              *
+ *      This module communicates with the PS2 core.                          *
  *                                                                           *
  *****************************************************************************/
 
 module PS2_Controller #(parameter INITIALIZE_MOUSE = 0) (
-	// inputs
+	// Inputs
 	CLOCK_50,
 	reset,
 
 	the_command,
 	send_command,
 
-	// bidirectionals
-	PS2_CLK,					// pS2 Clock
-	PS2_DAT,					// pS2 Data
+	// Bidirectionals
+	PS2_CLK,					// PS2 Clock
+	PS2_DAT,					// PS2 Data
 
-	// outputs
+	// Outputs
 	command_was_sent,
 	error_communication_timed_out,
 
 	received_data,
-	received_data_en			// if 1 - new data has been received
+	received_data_en			// If 1 - new data has been received
 );
 
 /*****************************************************************************
- *                           parameter Declarations                          *
+ *                           Parameter Declarations                          *
  *****************************************************************************/
 
 
 /*****************************************************************************
- *                             port Declarations                             *
+ *                             Port Declarations                             *
  *****************************************************************************/
-// inputs
+// Inputs
 input			CLOCK_50;
 input			reset;
 
 input	[7:0]	the_command;
 input			send_command;
 
-// bidirectionals
+// Bidirectionals
 inout			PS2_CLK;
 inout		 	PS2_DAT;
 
-// outputs
+// Outputs
 output			command_was_sent;
 output			error_communication_timed_out;
 
@@ -93,7 +93,7 @@ generate
 endgenerate
 
 /*****************************************************************************
- *                           constant Declarations                           *
+ *                           Constant Declarations                           *
  *****************************************************************************/
 // states
 localparam	PS2_STATE_0_IDLE			= 3'h0,
@@ -103,9 +103,9 @@ localparam	PS2_STATE_0_IDLE			= 3'h0,
 			PS2_STATE_4_END_DELAYED		= 3'h4;
 
 /*****************************************************************************
- *                 internal wires and registers Declarations                 *
+ *                 Internal wires and registers Declarations                 *
  *****************************************************************************/
-// internal Wires
+// Internal Wires
 wire frame_complete;
 reg			ps2_clk_posedge;
 reg			ps2_clk_negedge;
@@ -113,19 +113,19 @@ reg			ps2_clk_negedge;
 wire			start_receiving_data;
 wire			wait_for_incoming_data;
 
-// internal Registers
+// Internal Registers
 reg		[7:0]	idle_counter;
 
 reg				ps2_clk_reg;
 reg				ps2_data_reg;
 reg				last_ps2_clk;
 
-// state Machine Registers
+// State Machine Registers
 reg		[2:0]	ns_ps2_transceiver;
 reg		[2:0]	s_ps2_transceiver;
 
 /*****************************************************************************
- *                         finite State Machine(s)                           *
+ *                         Finite State Machine(s)                           *
  *****************************************************************************/
 
 always @(posedge CLOCK_50)
@@ -138,7 +138,7 @@ end
 
 always @(*)
 begin
-	// defaults
+	// Defaults
 	ns_ps2_transceiver = PS2_STATE_0_IDLE;
 
     case (s_ps2_transceiver)
@@ -194,7 +194,7 @@ begin
 end
 
 /*****************************************************************************
- *                             sequential logic                              *
+ *                             Sequential logic                              *
  *****************************************************************************/
 
 always @(posedge CLOCK_50)
@@ -227,7 +227,7 @@ begin
 end
 
 /*****************************************************************************
- *                            combinational logic                            *
+ *                            Combinational logic                            *
  *****************************************************************************/
 
 always @* begin
@@ -248,11 +248,11 @@ assign wait_for_incoming_data	=
 			(s_ps2_transceiver == PS2_STATE_3_END_TRANSFER);
 
 /*****************************************************************************
- *                              internal Modules                             *
+ *                              Internal Modules                             *
  *****************************************************************************/
 
 Altera_UP_PS2_Data_In PS2_Data_In (
-	// inputs
+	// Inputs
 	.clk							(CLOCK_50),
 	.reset							(reset),
 
@@ -263,16 +263,16 @@ Altera_UP_PS2_Data_In PS2_Data_In (
 	.ps2_clk_negedge				(ps2_clk_negedge),
 	.ps2_data						(ps2_data_reg),
 
-	// bidirectionals
+	// Bidirectionals
 
-	// outputs
+	// Outputs
 	.received_data					(received_data),
 	.received_data_en				(received_data_en),
     .frame_complete(frame_complete)
 );
 
 Altera_UP_PS2_Command_Out PS2_Command_Out (
-	// inputs
+	// Inputs
 	.clk							(CLOCK_50),
 	.reset							(reset),
 
@@ -282,11 +282,11 @@ Altera_UP_PS2_Command_Out PS2_Command_Out (
 	.ps2_clk_posedge				(ps2_clk_posedge),
 	.ps2_clk_negedge				(ps2_clk_negedge),
 
-	// bidirectionals
+	// Bidirectionals
 	.PS2_CLK						(PS2_CLK),
  	.PS2_DAT						(PS2_DAT),
 
-	// outputs
+	// Outputs
 	.command_was_sent				(command_was_sent_w),
 	.error_communication_timed_out	(error_communication_timed_out_w)
 );

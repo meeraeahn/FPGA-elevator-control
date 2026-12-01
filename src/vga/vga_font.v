@@ -1,6 +1,6 @@
 // module provides shapes and letters 
 
-// five columns and seven rows per glyph, most significant bit at top left.
+// Five columns and seven rows per glyph, most significant bit at top left.
 module vga_font (input [7:0] character, input [2:0] x, y, output reg pixel);
     reg [34:0] glyph;
     always @(*) begin

@@ -123,7 +123,7 @@ module elevator_trip #(
                 DEPART: if (npcRiders == 0 && !playerOnboard)
                     state <= IDLE;
                 else begin
-                    // check each floor in order so later calls can be picked up.
+                    // Check each floor in order so later calls can be picked up.
                     if (goingUp)
                         carTarget <= currentFloor + 3'd1;
                     else
@@ -141,7 +141,7 @@ module elevator_trip #(
                     npcStops[currentFloor] <= 0;
                     if (currentFloor == playerStop)
                         playerOnboard <= 0;
-                    // the last drop-off still allows a pickup in the same direction.
+                    // The last drop-off still allows a pickup in the same direction.
                     state <= PICKUP;
                 end
                 default: state <= IDLE;

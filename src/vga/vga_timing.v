@@ -13,7 +13,7 @@ module vga_timing (
             y <= 10'd0;
         end else begin
             VGA_CLK <= ~VGA_CLK;
-            // change pixel data on the falling edge of VGA_CLK.
+            // Change pixel data on the falling edge of VGA_CLK.
             if (VGA_CLK) begin
                 if (x == 10'd799) begin
                     x <= 10'd0;

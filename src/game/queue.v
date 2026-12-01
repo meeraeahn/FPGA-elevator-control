@@ -1,4 +1,4 @@
-// keep each floor's passengers in arrival order and dispatch the oldest
+// Keep each floor's passengers in arrival order and dispatch the oldest
 // waiting floor that has no car assigned to its initial pickup.
 module queue (
     input clock, reset, newreqvalid, newreqPlayer, reqaccepted,
@@ -102,7 +102,7 @@ module queue (
             queuedPlayer = |players[newcurr];
         end
 
-        // keep eight NPC spots even when the player joins the same floor's queue.
+        // Keep eight NPC spots even when the player joins the same floor's queue.
         if (newreqPlayer || queuedPlayer)
             queueCapacity = 4'd9;
         else
@@ -145,7 +145,7 @@ module queue (
                         players[index][enqueueSlot] <= newreqPlayer;
                     end
                 end
-                // track relative age without a timestamp that can wrap.
+                // Track relative age without a timestamp that can wrap.
                 if (newFloor) begin
                     if (newcurr == index)
                         older[index] <= 8'hff & ~(8'b1 << newcurr);

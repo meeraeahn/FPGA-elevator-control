@@ -4,12 +4,12 @@ module main_controller(CLOCK_50, KEY, PS2_CLK, PS2_DAT,
 
 //purpose: to connect all modules together
 
-//iNPUTS
-// cLOCK_50 = drives all our clocks
-// kEY = key[0] will be reset
+//INPUTS
+// CLOCK_50 = drives all our clocks
+// KEY = key[0] will be reset
 //keyboard signals:
-// pS2_CLK = keyboard clock
-// pS2_DAT = keyboard data
+// PS2_CLK = keyboard clock
+// PS2_DAT = keyboard data
 
 input CLOCK_50;
 inout PS2_CLK, PS2_DAT;
@@ -17,7 +17,7 @@ input [3:0] KEY;
 output [7:0] VGA_R, VGA_G, VGA_B;
 output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N;
 
-// kEYBOARD CONNECTION WIRES
+// KEYBOARD CONNECTION WIRES
 
 wire [7:0] receiveddata;
 wire [0:0] receiveddataen, started, floorvalid, submit, correct, wrong, arrived, caught, move,check, newgame, newquestion, pickmoney;
@@ -27,20 +27,20 @@ wire[1:0] failcount, operator;
 wire [3:0] A, B;
 wire signed [7:0] finalanswer;
 
-// iNSTATIATION OF PS2 CONTROLLER MODULE
+// INSTATIATION OF PS2 CONTROLLER MODULE
 PS2_Controller ps2(.CLOCK_50(CLOCK_50), .reset(~KEY[0]), .PS2_CLK(PS2_CLK), .PS2_DAT(PS2_DAT), .received_data(receiveddata), .received_data_en(receiveddataen), .the_command(8'b00000000), .send_command(1'b0));
 // not using thecommand and sendcommand so just set to const numbers
 
-//cONNECT PS2 TO KEYBOARDCONTROLLER MODULE
+//CONNECT PS2 TO KEYBOARDCONTROLLER MODULE
 keyboardcontroller keyboard(.receiveddata(receiveddata), .receiveddataen(receiveddataen), .clk(CLOCK_50), .reset(KEY[0]), .gamestate(gamestate), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .submit(submit), .finalanswer(finalanswer));
 
-//cONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
+//CONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
 gamecontroller game(.clk(CLOCK_50), .reset(KEY[0]), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .correct(correct), .wrong(wrong), .arrived(arrived), .submit(submit), .caught(caught), .failcount(failcount), .playerfloor(playerfloor), .guardfloor(guardfloor), .moneyfloor(moneyfloor), .gamestate(gamestate), .targetfloor(targetfloor), .check(check), .newgame(newgame), .newquestion(newquestion), .pickmoney(pickmoney), .move(move), .roundEnding(roundEnding));
 
-//cONNECT MATH MODULE
+//CONNECT MATH MODULE
 math math1(.clock(CLOCK_50), .start(newquestion), .reset(KEY[0]), .playerans(finalanswer), .enter(check), .A(A), .B(B), .operator(operator), .correct(correct), .failed(), .wrong(wrong), .failcount(failcount));
 
-// assignment reserves a car for the whole trip, including stopped time.
+// Assignment reserves a car for the whole trip, including stopped time.
 wire [2:0] currentfloor1, currentfloor2, targetfloor1, targetfloor2;
 wire [2:0] assignedFloor1, assignedFloor2;
 wire busy1, busy2, reserved1, reserved2, move1, move2, assign1, assign2;
@@ -83,7 +83,7 @@ elevatorAssignment assignment1 (
 wire [2:0] npcCurrent, npcDest;
 wire npcSpawn;
 wire enqueueNpc = npcSpawn && roundActive;
-// break simultaneous arrivals in favor of the NPC; keep the player pending.
+// Break simultaneous arrivals in favor of the NPC; keep the player pending.
 assign enqueuePlayer = roundActive && playerPending && !enqueueNpc;
 wire boardingPlayer;
 wire [1:0] boardingCount;
@@ -121,7 +121,7 @@ always @* begin
     end
 end
 
-// serialize queue claims. Each car times its own boarding stop.
+// Serialize queue claims. Each car times its own boarding stop.
 queue passengerQueue (
     .clock(CLOCK_50), .reset(KEY[0]),
     .newcurr(enqueueFloor),
@@ -196,7 +196,7 @@ always @(posedge CLOCK_50) begin
 end
 assign moneyfloor = savedMoneyFloor;
 
-// expand the 3-bit channels to cover the full DE1-SoC VGA DAC range.
+// Expand the 3-bit channels to cover the full DE1-SoC VGA DAC range.
 wire [2:0] red9, green9, blue9;
 assign VGA_R = {red9, red9, red9[2:1]};
 assign VGA_G = {green9, green9, green9[2:1]};
