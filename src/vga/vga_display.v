@@ -30,7 +30,10 @@ module vga_display (
     localparam [8:0] BACKGROUND = 9'b000_000_001, PANEL = 9'b001_001_010,
                      TEXT = 9'b111_111_111, PLAYER = 9'b001_110_101,
                      GUARD = 9'b111_011_100, MONEY = 9'b111_110_011,
-                     ELEVATOR = 9'b011_101_111, NPC = 9'b111_000_000;
+                     ELEVATOR = 9'b011_101_111, NPC = 9'b111_000_000,
+                     NPC_EXIT = 9'b000_111_000;
+    localparam [9:0] PLAYER_X = 10'd96, MONEY_X = 10'd544;
+    localparam [4:0] CLOSE_MOUTH_FRAME = 5'd12, END_SWALLOW_FRAME = 5'd24;
 
     wire [9:0] x, y;    // current scan coordinates 
     vga_timing timing (
@@ -49,13 +52,33 @@ module vga_display (
     reg [31:0] floorWaitingCounts;
     reg [3:0] operandA, operandB;
     reg [1:0] operation;
+    reg [9:0] pickupX;
+    reg [4:0] swallowFrame;
+    wire frameEnd = VGA_CLK && x == 10'd799 && y == 10'd524;
+
+    // Start on the player's floor marker, then move eight pixels per frame.
+    always @(posedge clock) begin
+        if (!reset) begin
+            pickupX <= PLAYER_X;
+            swallowFrame <= 0;
+        end else if (frameEnd) begin
+            if (gamestate != WIN || state != WIN) begin
+                pickupX <= PLAYER_X;
+                swallowFrame <= 0;
+            end else if (pickupX < MONEY_X) begin
+                pickupX <= pickupX + 10'd8;
+            end else if (swallowFrame < END_SWALLOW_FRAME) begin
+                swallowFrame <= swallowFrame + 5'd1;
+            end
+        end
+    end
     /*
     reset == 0 == load the reset values. state becomes START, guard becomes floor 7, and the other registers become zero.
     reset == 1 and VGA_CLK == 1, x == 799, y == 524 == copy the live game inputs for the next frame
     reset == 1 at any other time == hold previous values
     */
     always @(posedge clock) begin
-        if (!reset || (VGA_CLK && x == 10'd799 && y == 10'd524)) begin
+        if (!reset || frameEnd) begin
             // condition ? a : b as “if the condition is true, choose a; otherwise, choose b.
             state <= !reset ? START : gamestate;
             player <= !reset ? 3'd0 : playerfloor;
@@ -173,6 +196,23 @@ module vga_display (
                    ((dotX == 3'd4 && rowY >= 6'd19 && rowY <= 6'd21) ||
                     (rowY == 6'd20 && dotX >= 3'd3 && dotX <= 3'd5));
 
+    wire pickupRow = state == WIN && floorNumber == money &&
+                     y >= 10'd112 && y < 10'd432;
+    wire [9:0] pickupLocalX = x - pickupX;
+    wire inPickupSprite = pickupRow && pickupLocalX < 10'd16 &&
+                          rowY >= 6'd12 && rowY < 6'd28;
+    wire atMoney = pickupX == MONEY_X;
+    wire moneyCollected = atMoney && swallowFrame >= CLOSE_MOUTH_FRAME;
+    wire swallowing = atMoney && swallowFrame < END_SWALLOW_FRAME;
+
+    // Clip the corners of the head and open a wedge toward the money.
+    wire [3:0] mouthX = pickupLocalX[3:0];
+    wire [3:0] mouthY = rowY[3:0] - 4'd12;
+    wire [2:0] centerX = mouthX[3] ? mouthX[2:0] : ~mouthX[2:0];
+    wire [2:0] centerY = mouthY[3] ? mouthY[2:0] : ~mouthY[2:0];
+    wire headPixel = ({1'b0, centerX} + {1'b0, centerY}) <= 4'd10;
+    wire mouthOpenPixel = !moneyCollected && mouthX >= 4'd7 && centerY <= centerX;
+
     // turning text into pixels 
     // decides what colour to send to the monitor for the current pixel (x, y)
     // 1. picks the colour underneath the text. 
@@ -230,7 +270,9 @@ module vga_display (
                     textY = carY - 6'd16;
                     ink = PLAYER;
                 end
-            end else if (waitingDot || exitDot) begin
+            end else if (exitDot) begin
+                color = NPC_EXIT;
+            end else if (waitingDot) begin
                 color = NPC;
 
                 //which character to draw on a floor 
@@ -245,13 +287,14 @@ module vga_display (
                 textX = {6'd0, x[3:0]};
                 if (x >= 10'd64 && x < 10'd80)
                     textLine[127:120] = 8'h30 + {5'd0, floorNumber};
-                else if (x >= 10'd96 && x < 10'd112 && floorNumber == player &&
-                         !playerInA && !playerInB) begin
+                else if (x >= PLAYER_X && x < PLAYER_X + 10'd16 &&
+                         floorNumber == player && state != WIN && !playerInA && !playerInB) begin
                     textLine[127:120] = "P"; ink = PLAYER;
                 end else if (x >= 10'd128 && x < 10'd144 && floorNumber == guard) begin
                     textLine[127:120] = "G"; ink = GUARD;
-                end else if (x >= 10'd544 && x < 10'd560 && floorNumber == money &&
-                             state != START && state != 3'd6) begin
+                end else if (x >= MONEY_X && x < MONEY_X + 10'd16 && floorNumber == money &&
+                             state != START && state != 3'd6 &&
+                             !(state == WIN && moneyCollected)) begin
                     textLine[127:120] = "$"; ink = MONEY;
                 end
             end
@@ -273,6 +316,17 @@ module vga_display (
                             8'h30 + {4'd0, operandB}, " = ?       "};
             else if (state == MOVING)
                 textLine[127:120] = 8'h30 + {5'd0, target};
+        end
+        if (inPickupSprite) begin
+            if (!swallowing) begin
+                textLine[127:120] = "P";
+                textX = pickupLocalX;
+                textY = rowY - 6'd12;
+                ink = PLAYER;
+            end else if (headPixel && !mouthOpenPixel) begin
+                textLine = "                ";
+                color = PLAYER;
+            end
         end
         textIndex = textX[7:4];
     end
