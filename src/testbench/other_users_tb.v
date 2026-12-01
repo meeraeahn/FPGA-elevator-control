@@ -23,7 +23,7 @@ module other_users_tb;
         repeat (2) @(posedge clock);
         reset = 1;
 
-        // Reach the periodic spawn edge without running 100 million clocks.
+        // reach the periodic spawn edge without running 100 million clocks.
         force other_users_tb.dut.twosec = 27'd99_999_998;
         repeat (3) @(posedge clock);
         release other_users_tb.dut.twosec;

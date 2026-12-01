@@ -3,14 +3,14 @@ module elevatorcontroller(clk, reset, move, targetfloor, currentfloor ,elevatord
 //purpose of this module is to simulate elevator movement
 // when floors accessed->will move 1 floor per sec
 
-//INPUTS
+//iNPUTS
 // clk= timing of elebvator movement is 1 floor per sec
 // reset = active low reset brings elevator to floor 0
 // move = input from gamecontroller, tells elevator when to start moving to targetfloor
 // targetfloor = user request
 
 
-//OUTPUTS
+//oUTPUTS
 // currentfloor = current floor user is on
 //elevatordirection = whether elevator is moving up down or still
 // arrival = tells us when the elevator has reached a floor
@@ -24,7 +24,7 @@ output[0:0] arrival, playerstopped, busy;
 output reg[2:0] currentfloor;
 output reg[1:0] elevatordirection;
 
-//MOVEMENT AUTHORIZATION LOGIC
+//mOVEMENT AUTHORIZATION LOGIC
 // must know when moving is allowed -> only when move = 1 ( correct ans to math )
 reg moving; // tells elevator to keep moving if move  = 1 (remembers it)
 assign busy = moving;
@@ -50,7 +50,7 @@ always @(posedge clk)begin
     end
 end
 
-//DIRECTION LOGIC
+//dIRECTION LOGIC
 parameter[1:0] idle = 2'b00, up = 2'b01, down = 2'b10;
 reg [1:0] currentstate, nextstate;
 
@@ -74,17 +74,17 @@ always@(*) begin
     elevatordirection = currentstate;
 end
 
-// MOVEMENT LOGIC "activate" FSM 
+// mOVEMENT LOGIC "activate" FSM
 always @(posedge clk) begin
 
-    //RESET LOGIC -> put player on floor 0 and reset elevators controls to 0
+    //rESET LOGIC -> put player on floor 0 and reset elevators controls to 0
 if(!reset) begin
     currentstate <= 0;
 end else
     currentstate <= nextstate;
 end 
 
-// TIMER AND FLOOR MOVEMENT LOGIC
+// tIMER AND FLOOR MOVEMENT LOGIC
 
 reg [25:0] onesecondcounter; //26 bit needed
 

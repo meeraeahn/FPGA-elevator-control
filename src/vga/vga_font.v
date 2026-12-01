@@ -1,7 +1,7 @@
 // module provides shapes and letters 
 
-// Five columns and seven rows per glyph, most significant bit at top left.
-module vga_font (input [7:0] character, input [2:0] x, y, output pixel);
+// five columns and seven rows per glyph, most significant bit at top left.
+module vga_font (input [7:0] character, input [2:0] x, y, output reg pixel);
     reg [34:0] glyph;
     always @(*) begin
         case (character)
@@ -52,5 +52,10 @@ module vga_font (input [7:0] character, input [2:0] x, y, output pixel);
             default: glyph = 35'd0;
         endcase
     end
-    assign pixel = (x < 3'd5 && y < 3'd7) ? glyph[34 - 5 * y - x] : 1'b0;
+    always @* begin
+        if (x < 3'd5 && y < 3'd7)
+            pixel = glyph[34 - 5 * y - x];
+        else
+            pixel = 1'b0;
+    end
 endmodule

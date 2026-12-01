@@ -2,7 +2,7 @@ module keyboardcontroller(receiveddata, receiveddataen, clk, reset, gamestate, s
 
 //purpose: turn input from keyboard into signals for our modules
 
-//SIGNALS: (keyboard = meaning)
+//sIGNALS: (keyboard = meaning)
 // space (starting screen) =  start the game
 // enter (to enter a math answer) = submit the answer
 // #'s 0 to 7 = floor # requested by user
@@ -12,7 +12,7 @@ module keyboardcontroller(receiveddata, receiveddataen, clk, reset, gamestate, s
 // ps/2 controller (given module) receives electric signals through cable from keyboard and turns it into a code
 // keyboardcontroller then takes that code and turns it into our input signals for gamecontroller
 
-//INPUTS
+//iNPUTS
 //inputs given by ps/2 module:
 //received_data = tells us WHAT the code sent by user on keyboard is
 // received_data_en = tells us WHEN the code is sent
@@ -21,7 +21,7 @@ module keyboardcontroller(receiveddata, receiveddataen, clk, reset, gamestate, s
 // reset = active low
 // gamestate = tells which part of game we are in
 
-//OUTPUTS
+//oUTPUTS
 //started = tells gamemcontroller to start the game
 // floorinput = to store the requested floor selected by player
 //floorvalid = tells us that a valid floor # is selected by user
@@ -38,7 +38,7 @@ output reg[0:0] submit;
 output reg [2:0] floorinput;
 output reg signed [7:0] finalanswer; // signed for pos or neg
 
-//RESET AND GETTING CODE LOGIC
+//rESET AND GETTING CODE LOGIC
 reg[7:0] getcode; //stores code received from ps2 board
 reg[0:0] keyReleased; // track if release or not
 
@@ -53,7 +53,7 @@ always @(posedge clk) begin
         if(receiveddataen == 1) begin
            
 
-            // KEY RELEASE LOGIC
+            // kEY RELEASE LOGIC
             // needed so that controller doesn't count user input twice
 
             // ie: 5 sends code 2E, user releases 5, sends code F0 and 2E, needs to recognize 2E isnt another 5 input
@@ -71,7 +71,7 @@ always @(posedge clk) begin
     end 
 end 
 
-// DECODE LOGIC
+// dECODE LOGIC
 // turn codes to numbers 
 
 reg[3:0] digit; // 4 bits for 0 to 9
@@ -117,14 +117,24 @@ valid <= 0; // default
     end
 end
 
-// An explicit digit is required, even when the answer is zero.
+// an explicit digit is required, even when the answer is zero.
 reg signed [7:0] answer;
 reg hasDigit, sign;
 wire mathKey = receiveddataen && !keyReleased;
 wire enterKey = mathKey && receiveddata == 8'h5A;
-wire signed [7:0] appendedAnswer = (answer > 8'sd9) ? 8'sd127
-                                                    : answer * 8'sd10 + $signed({4'd0, digit});
-wire signed [7:0] submittedAnswer = valid ? appendedAnswer : answer;
+reg signed [7:0] appendedAnswer, submittedAnswer;
+
+always @* begin
+    if (answer > 8'sd9)
+        appendedAnswer = 8'sd127;
+    else
+        appendedAnswer = answer * 8'sd10 + $signed({4'd0, digit});
+
+    if (valid)
+        submittedAnswer = appendedAnswer;
+    else
+        submittedAnswer = answer;
+end
 
 always @(posedge clk) begin
     submit <= 1'b0;
@@ -135,7 +145,10 @@ always @(posedge clk) begin
         finalanswer <= 8'sd0;
     end else if (enterKey) begin
         if (hasDigit || valid) begin
-            finalanswer <= sign ? -submittedAnswer : submittedAnswer;
+            if (sign)
+                finalanswer <= -submittedAnswer;
+            else
+                finalanswer <= submittedAnswer;
             submit <= 1'b1;
         end
         answer <= 8'sd0;
@@ -151,7 +164,7 @@ always @(posedge clk) begin
     end
 end
 
-// FLOOR SELECTION LOGIC
+// fLOOR SELECTION LOGIC
 
 always@ (posedge clk)begin
    
@@ -189,7 +202,7 @@ always@ (posedge clk)begin
     end
 end
 
-// STARTING GAME LOGIC
+// sTARTING GAME LOGIC
 // starts when spacebar is pushed -> 8'h29
 
 always @(posedge clk)begin

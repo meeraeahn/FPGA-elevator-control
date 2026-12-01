@@ -8,7 +8,8 @@ module elevator_trip #(
     input carBusy,
     input [2:0] playerDestination,
     input [7:0] waitingUp, waitingDown, firstUp,
-    output reserved, pickupWanted, pickupPrimary, pickupUp,
+    output reserved, pickupWanted, pickupPrimary,
+    output reg pickupUp,
     output [1:0] pickupSeats,
     input pickupGranted, boardingPlayer,
     input [1:0] boardingCount,
@@ -31,9 +32,20 @@ module elevator_trip #(
 
     assign reserved = state != IDLE || assigned;
     assign pickupPrimary = firstPickup;
-    assign pickupUp = firstPickup ? firstUp[currentFloor] : goingUp;
+    always @* begin
+        if (firstPickup)
+            pickupUp = firstUp[currentFloor];
+        else
+            pickupUp = goingUp;
+    end
     assign pickupSeats = 2'd3 - npcRiders[1:0] - {1'b0, playerOnboard};
-    wire ridersWaiting = pickupUp ? waitingUp[currentFloor] : waitingDown[currentFloor];
+    reg ridersWaiting;
+    always @* begin
+        if (pickupUp)
+            ridersWaiting = waitingUp[currentFloor];
+        else
+            ridersWaiting = waitingDown[currentFloor];
+    end
     assign pickupWanted = state == PICKUP &&
         (pickupPrimary || (pickupSeats != 0 && ridersWaiting));
     assign playerBoard = state == BOARDING && playerBoarding &&
@@ -97,7 +109,10 @@ module elevator_trip #(
                     for (index = 0; index < 8; index = index + 1)
                         npcStops[index] <= newStops[index];
                     boardingTimer <= 0;
-                    state <= (boardingPlayer || boardingCount != 0) ? BOARDING : DEPART;
+                    if (boardingPlayer || boardingCount != 0)
+                        state <= BOARDING;
+                    else
+                        state <= DEPART;
                 end else if (!pickupWanted) begin
                     state <= DEPART;
                 end
@@ -108,8 +123,11 @@ module elevator_trip #(
                 DEPART: if (npcRiders == 0 && !playerOnboard)
                     state <= IDLE;
                 else begin
-                    // Check each floor in order so later calls can be picked up.
-                    carTarget <= goingUp ? currentFloor + 3'd1 : currentFloor - 3'd1;
+                    // check each floor in order so later calls can be picked up.
+                    if (goingUp)
+                        carTarget <= currentFloor + 3'd1;
+                    else
+                        carTarget <= currentFloor - 3'd1;
                     carMove <= 1;
                     state <= TRAVEL;
                 end
@@ -123,7 +141,7 @@ module elevator_trip #(
                     npcStops[currentFloor] <= 0;
                     if (currentFloor == playerStop)
                         playerOnboard <= 0;
-                    // The last drop-off still allows a pickup in the same direction.
+                    // the last drop-off still allows a pickup in the same direction.
                     state <= PICKUP;
                 end
                 default: state <= IDLE;

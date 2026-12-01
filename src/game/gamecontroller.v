@@ -7,7 +7,7 @@ output [2:0] gamestate;
 output reg [2:0] targetfloor;
 output reg [0:0] move, check, newgame, newquestion, pickmoney;
 
-// INPUT DEFINITIONS:
+// iNPUT DEFINITIONS:
 // clk = tells when FSM updates
 // reset = when pressed  we return to start of game
 //started = checks if start is pressed by user
@@ -20,7 +20,7 @@ output reg [0:0] move, check, newgame, newquestion, pickmoney;
 // moneyfloor = floor w money
 //caught = checks if user and guard stop at same floor
 
-//OUTPUT DEFINITIONS:
+//oUTPUT DEFINITIONS:
 // gamestate = tells other modules what phase of game we are currently in
 // targetfloor = floor requested by user
 // move = indicates that the player is allowed to request elevator movement

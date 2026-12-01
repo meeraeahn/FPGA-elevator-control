@@ -3,14 +3,14 @@ module guardcontroller(clk, reset, guardstart, playerfloor, guardfloor, guarddir
 
 // purpose : implement security guard, manages floor, movement and stopping at each floor
 
-//INPUTS
+//iNPUTS
 // clk = for automated speed
 // reset = active low resets guard to 7
 // guardstart = guard will start moving when user begins game (so this indicates game start)
 // playerfloor = tracks player's current floor because guard will slowly chase them
 // guardtarget = tells request module about which floor the guard wants to go to (not needed if just follows player)
 
-//OUTPUTS
+//oUTPUTS
 // guarddirection = idle, up , down 
 // guardstopped = always 1 since guard moves instatly floor to floor
 // guardfloor = store guards current floor
@@ -24,10 +24,15 @@ output reg [1:0] guarddirection;
 //output [2:0] guardtarget;
 output reg[2:0] guardfloor;
 
-//assign guardtarget = guardstart ? playerfloor : guardfloor;
+// always @* begin
+//     if (guardstart)
+//         guardtarget = playerfloor;
+//     else
+//         guardtarget = guardfloor;
+// end
 // if 1, targets playerfloor
 // if 0 targets guardfloor (stay at its location)
-// DIRECTION LOGIC FSM
+// dIRECTION LOGIC FSM
 
 parameter [1:0] idle = 2'b00, up = 2'b01, down = 2'b10;
 
@@ -70,7 +75,7 @@ end
 
 reg [27:0] counter;
 
-//GUARD floor
+//gUARD floor
 always @(posedge clk)begin
     if(!reset) begin
         guardfloor <= 3'd7; // initialize to floor 7
@@ -104,7 +109,7 @@ always @(posedge clk) begin
 end
 
 
-//OUTPUT LOGIC
+//oUTPUT LOGIC
 assign guardstopped = 1; // so guardstopped is 1 when guard is stopped on a floor
 
 

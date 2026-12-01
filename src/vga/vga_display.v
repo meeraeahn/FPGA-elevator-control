@@ -17,14 +17,14 @@ module vga_display (
     input [31:0] waitingCounts,
     input [3:0] A, B,
     input [1:0] operator,
-    output [2:0] VGA_R, VGA_G, VGA_B,   // RGB combos 
+    output [2:0] VGA_R, VGA_G, VGA_B,   // rGB combos
     output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N 
     // exposes the pixel clock, horizontal sync, vertical sync, blanking, 
     // & sync outputs from vga_timing.
 );
     localparam [2:0] START = 3'd0, SELECT = 3'd1, MATH = 3'd2,
                      MOVING = 3'd3, WIN = 3'd4, LOSE = 3'd5;
-    // RGB, three bits per channel.
+    // rGB, three bits per channel.
 
     // setting colors defaults 
     localparam [8:0] BACKGROUND = 9'b000_000_001, PANEL = 9'b001_001_010,
@@ -58,29 +58,50 @@ module vga_display (
     reset == 1 at any other time == hold previous values
     */
     always @(posedge clock) begin
-        if (!reset || frameEnd) begin
-            // condition ? a : b as “if the condition is true, choose a; otherwise, choose b.
-            state <= !reset ? START : gamestate;
-            player <= !reset ? 3'd0 : playerfloor;
-            guard <= !reset ? 3'd7 : guardfloor;
-            money <= !reset ? 3'd0 : moneyfloor;
-            target <= !reset ? 3'd0 : targetfloor;
-            elevator1 <= !reset ? 3'd0 : currentfloor1;
-            elevator2 <= !reset ? 3'd0 : currentfloor2;
-            moving1 <= reset && busy1;
-            moving2 <= reset && busy2;
-            playerInA <= reset && riding1;
-            playerInB <= reset && riding2;
-            ridersA <= !reset ? 4'd0 : npcRiders1;
-            ridersB <= !reset ? 4'd0 : npcRiders2;
-            exitFloorA <= !reset ? 3'd0 : npcExitFloor1;
-            exitFloorB <= !reset ? 3'd0 : npcExitFloor2;
-            exitCountA <= !reset ? 2'd0 : npcExitCount1;
-            exitCountB <= !reset ? 2'd0 : npcExitCount2;
-            floorWaitingCounts <= !reset ? 32'd0 : waitingCounts;
-            operandA <= !reset ? 4'd0 : A;
-            operandB <= !reset ? 4'd0 : B;
-            operation <= !reset ? 2'd0 : operator;
+        if (!reset) begin
+            state <= START;
+            player <= 3'd0;
+            guard <= 3'd7;
+            money <= 3'd0;
+            target <= 3'd0;
+            elevator1 <= 3'd0;
+            elevator2 <= 3'd0;
+            ridersA <= 4'd0;
+            ridersB <= 4'd0;
+            exitFloorA <= 3'd0;
+            exitFloorB <= 3'd0;
+            exitCountA <= 2'd0;
+            exitCountB <= 2'd0;
+            floorWaitingCounts <= 32'd0;
+            operandA <= 4'd0;
+            operandB <= 4'd0;
+            operation <= 2'd0;
+            moving1 <= 1'b0;
+            moving2 <= 1'b0;
+            playerInA <= 1'b0;
+            playerInB <= 1'b0;
+        end else if (frameEnd) begin
+            state <= gamestate;
+            player <= playerfloor;
+            guard <= guardfloor;
+            money <= moneyfloor;
+            target <= targetfloor;
+            elevator1 <= currentfloor1;
+            elevator2 <= currentfloor2;
+            ridersA <= npcRiders1;
+            ridersB <= npcRiders2;
+            exitFloorA <= npcExitFloor1;
+            exitFloorB <= npcExitFloor2;
+            exitCountA <= npcExitCount1;
+            exitCountB <= npcExitCount2;
+            floorWaitingCounts <= waitingCounts;
+            operandA <= A;
+            operandB <= B;
+            operation <= operator;
+            moving1 <= busy1;
+            moving2 <= busy2;
+            playerInA <= riding1;
+            playerInB <= riding2;
         end
     end
 
@@ -144,9 +165,19 @@ module vga_display (
     wire carBorder = carX == 5'd0 || carX == 5'd31 ||carY == 6'd0 || carY == 6'd31;
     // detect4 edges of the square 
 
-    wire carReserved = inShaftA ? moving1 : moving2; // select busy flag 
-    wire playerInCar = inShaftA ? playerInA : playerInB; // select player in car flag
-    wire [3:0] riderCount = inShaftA ? ridersA : ridersB;   // select count number of npc in that specific car 
+    reg carReserved, playerInCar;
+    reg [3:0] riderCount;
+    always @* begin
+        if (inShaftA) begin
+            carReserved = moving1;
+            playerInCar = playerInA;
+            riderCount = ridersA;
+        end else begin
+            carReserved = moving2;
+            playerInCar = playerInB;
+            riderCount = ridersB;
+        end
+    end
 
     // using top half of the car == 2 rows of 4 npc slots, allowing 8
     // each slot == 8 x 8 pixl
@@ -156,7 +187,7 @@ module vga_display (
     wire npcDot = carY < 6'd16 && dotIndex < riderCount &&
                   npcSprite(dotX, dotY);
 
-    // Eight queue spots fit between the guard and the left elevator's exit area.
+    // eight queue spots fit between the guard and the left elevator's exit area.
     wire [3:0] floorWaiting = floorWaitingCounts[4 * floorNumber +: 4];
     wire [7:0] waitingDots;
     genvar spot;
@@ -170,7 +201,7 @@ module vga_display (
     end endgenerate
     wire waitingDot = |waitingDots;
 
-    // Draw exit dots in the halls outside the two cars.
+    // draw exit dots in the halls outside the two cars.
     wire [1:0] exitSlotA = ~x[4:3];
     wire exitHallA = x >= 10'd192 && x < 10'd224 &&
                      floorNumber == exitFloorA && exitSlotA < exitCountA;
@@ -179,7 +210,7 @@ module vga_display (
     wire exitDot = (exitHallA || exitHallB) && rowY >= 6'd16 && rowY < 6'd24 &&
                    npcSprite(dotX, rowY[2:0]);
 
-    // Rounded five-pixel dots within the eight-pixel rider and exit slots.
+    // rounded five-pixel dots within the eight-pixel rider and exit slots.
     function npcSprite;
         input [2:0] dx, dy;
         begin
@@ -289,5 +320,14 @@ module vga_display (
         textIndex = textX[7:4];
     end
 
-    assign {VGA_R, VGA_G, VGA_B} = VGA_BLANK_N ? (glyphOn ? ink : color) : 9'd0;
+    reg [8:0] pixelColor;
+    always @* begin
+        if (!VGA_BLANK_N)
+            pixelColor = 9'd0;
+        else if (glyphOn)
+            pixelColor = ink;
+        else
+            pixelColor = color;
+    end
+    assign {VGA_R, VGA_G, VGA_B} = pixelColor;
 endmodule

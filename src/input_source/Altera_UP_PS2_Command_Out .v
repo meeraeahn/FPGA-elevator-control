@@ -1,14 +1,14 @@
 /*****************************************************************************
  *                                                                           *
- * Module:       Altera_UP_PS2_Command_Out                                   *
- * Description:                                                              *
- *      This module sends commands out to the PS2 core.                      *
+ * module:       Altera_UP_PS2_Command_Out                                   *
+ * description:                                                              *
+ *      this module sends commands out to the PS2 core.                      *
  *                                                                           *
  *****************************************************************************/
 
 
 module Altera_UP_PS2_Command_Out (
-	// Inputs
+	// inputs
 	clk,
 	reset,
 
@@ -18,20 +18,20 @@ module Altera_UP_PS2_Command_Out (
 	ps2_clk_posedge,
 	ps2_clk_negedge,
 
-	// Bidirectionals
+	// bidirectionals
 	PS2_CLK,
  	PS2_DAT,
 
-	// Outputs
+	// outputs
 	command_was_sent,
 	error_communication_timed_out
 );
 
 /*****************************************************************************
- *                           Parameter Declarations                          *
+ *                           parameter Declarations                          *
  *****************************************************************************/
 
-// Timing info for initiating Host-to-Device communication 
+// timing info for initiating Host-to-Device communication
 //   when using a 50MHz system clock
 parameter	CLOCK_CYCLES_FOR_101US		= 5050;
 parameter	NUMBER_OF_BITS_FOR_101US	= 13;
@@ -41,22 +41,22 @@ parameter	COUNTER_INCREMENT_FOR_101US	= 13'h0001;
 //parameter	NUMBER_OF_BITS_FOR_101US	= 6;
 //parameter	COUNTER_INCREMENT_FOR_101US	= 6'h01;
 
-// Timing info for start of transmission error 
+// timing info for start of transmission error
 //   when using a 50MHz system clock
 parameter	CLOCK_CYCLES_FOR_15MS		= 750000;
 parameter	NUMBER_OF_BITS_FOR_15MS		= 20;
 parameter	COUNTER_INCREMENT_FOR_15MS	= 20'h00001;
 
-// Timing info for sending data error 
+// timing info for sending data error
 //   when using a 50MHz system clock
 parameter	CLOCK_CYCLES_FOR_2MS		= 100000;
 parameter	NUMBER_OF_BITS_FOR_2MS		= 17;
 parameter	COUNTER_INCREMENT_FOR_2MS	= 17'h00001;
 
 /*****************************************************************************
- *                             Port Declarations                             *
+ *                             port Declarations                             *
  *****************************************************************************/
-// Inputs
+// inputs
 input				clk;
 input				reset;
 
@@ -66,16 +66,16 @@ input				send_command;
 input				ps2_clk_posedge;
 input				ps2_clk_negedge;
 
-// Bidirectionals
+// bidirectionals
 inout				PS2_CLK;
 inout			 	PS2_DAT;
 
-// Outputs
+// outputs
 output	reg			command_was_sent;
 output	reg		 	error_communication_timed_out;
 
 /*****************************************************************************
- *                           Constant Declarations                           *
+ *                           constant Declarations                           *
  *****************************************************************************/
 // states
 parameter	PS2_STATE_0_IDLE					= 3'h0,
@@ -88,11 +88,11 @@ parameter	PS2_STATE_0_IDLE					= 3'h0,
 			PS2_STATE_7_TRANSMISSION_ERROR		= 3'h7;
 
 /*****************************************************************************
- *                 Internal wires and registers Declarations                 *
+ *                 internal wires and registers Declarations                 *
  *****************************************************************************/
-// Internal Wires
+// internal Wires
 
-// Internal Registers
+// internal Registers
 reg			[3:0]	cur_bit;
 reg			[8:0]	ps2_command;
 
@@ -101,12 +101,12 @@ reg			[NUMBER_OF_BITS_FOR_101US:1]	command_initiate_counter;
 reg			[NUMBER_OF_BITS_FOR_15MS:1]		waiting_counter;
 reg			[NUMBER_OF_BITS_FOR_2MS:1]		transfer_counter;
 
-// State Machine Registers
+// state Machine Registers
 reg			[2:0]	ns_ps2_transmitter;
 reg			[2:0]	s_ps2_transmitter;
 
 /*****************************************************************************
- *                         Finite State Machine(s)                           *
+ *                         finite State Machine(s)                           *
  *****************************************************************************/
 
 always @(posedge clk)
@@ -119,7 +119,7 @@ end
 
 always @(*)
 begin
-	// Defaults
+	// defaults
 	ns_ps2_transmitter = PS2_STATE_0_IDLE;
 
     case (s_ps2_transmitter)
@@ -195,7 +195,7 @@ begin
 end
 
 /*****************************************************************************
- *                             Sequential logic                              *
+ *                             sequential logic                              *
  *****************************************************************************/
 
 always @(posedge clk)
@@ -279,23 +279,30 @@ begin
 end
 
 /*****************************************************************************
- *                            Combinational logic                            *
+ *                            combinational logic                            *
  *****************************************************************************/
 
-assign PS2_CLK	= 
-	(s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION) ? 
-		1'b0 :
-		1'bz;
+reg ps2_clk_drive, ps2_dat_drive;
+always @* begin
+	if (s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION)
+		ps2_clk_drive = 1'b0;
+	else
+		ps2_clk_drive = 1'bz;
 
-assign PS2_DAT	= 
-	(s_ps2_transmitter == PS2_STATE_3_TRANSMIT_DATA) ? ps2_command[cur_bit] :
-	(s_ps2_transmitter == PS2_STATE_2_WAIT_FOR_CLOCK) ? 1'b0 :
-	((s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION) && 
-		(command_initiate_counter[NUMBER_OF_BITS_FOR_101US] == 1'b1)) ? 1'b0 : 
-			1'bz;
+	if (s_ps2_transmitter == PS2_STATE_3_TRANSMIT_DATA)
+		ps2_dat_drive = ps2_command[cur_bit];
+	else if (s_ps2_transmitter == PS2_STATE_2_WAIT_FOR_CLOCK ||
+	         (s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION &&
+	          command_initiate_counter[NUMBER_OF_BITS_FOR_101US] == 1'b1))
+		ps2_dat_drive = 1'b0;
+	else
+		ps2_dat_drive = 1'bz;
+end
+assign PS2_CLK = ps2_clk_drive;
+assign PS2_DAT = ps2_dat_drive;
 
 /*****************************************************************************
- *                              Internal Modules                             *
+ *                              internal Modules                             *
  *****************************************************************************/
 
 

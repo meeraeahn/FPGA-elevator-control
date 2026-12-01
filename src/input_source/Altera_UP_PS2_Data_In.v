@@ -1,14 +1,14 @@
 /*****************************************************************************
  *                                                                           *
- * Module:       Altera_UP_PS2_Data_In                                       *
- * Description:                                                              *
- *      This module accepts incoming data from a PS2 core.                   *
+ * module:       Altera_UP_PS2_Data_In                                       *
+ * description:                                                              *
+ *      this module accepts incoming data from a PS2 core.                   *
  *                                                                           *
  *****************************************************************************/
 
 
 module Altera_UP_PS2_Data_In (
-	// Inputs
+	// inputs
 	clk,
 	reset,
 
@@ -19,9 +19,9 @@ module Altera_UP_PS2_Data_In (
 	ps2_clk_negedge,
 	ps2_data,
 
-	// Bidirectionals
+	// bidirectionals
 
-	// Outputs
+	// outputs
 	received_data,
 	received_data_en,
     frame_complete
@@ -29,14 +29,14 @@ module Altera_UP_PS2_Data_In (
 
 
 /*****************************************************************************
- *                           Parameter Declarations                          *
+ *                           parameter Declarations                          *
  *****************************************************************************/
 
 
 /*****************************************************************************
- *                             Port Declarations                             *
+ *                             port Declarations                             *
  *****************************************************************************/
-// Inputs
+// inputs
 input				clk;
 input				reset;
 
@@ -47,9 +47,9 @@ input				ps2_clk_posedge;
 input				ps2_clk_negedge;
 input			 	ps2_data;
 
-// Bidirectionals
+// bidirectionals
 
-// Outputs
+// outputs
 output reg	[7:0]	received_data;
 
 output reg		 	received_data_en;
@@ -57,7 +57,7 @@ output reg frame_complete;
 reg parity_ok;
 
 /*****************************************************************************
- *                           Constant Declarations                           *
+ *                           constant Declarations                           *
  *****************************************************************************/
 // states
 localparam	PS2_STATE_0_IDLE			= 3'h0,
@@ -67,18 +67,18 @@ localparam	PS2_STATE_0_IDLE			= 3'h0,
 			PS2_STATE_4_STOP_IN			= 3'h4;
 
 /*****************************************************************************
- *                 Internal wires and registers Declarations                 *
+ *                 internal wires and registers Declarations                 *
  *****************************************************************************/
-// Internal Wires
+// internal Wires
 reg			[3:0]	data_count;
 reg			[7:0]	data_shift_reg;
 
-// State Machine Registers
+// state Machine Registers
 reg			[2:0]	ns_ps2_receiver;
 reg			[2:0]	s_ps2_receiver;
 
 /*****************************************************************************
- *                         Finite State Machine(s)                           *
+ *                         finite State Machine(s)                           *
  *****************************************************************************/
 
 always @(posedge clk)
@@ -91,7 +91,7 @@ end
 
 always @(*)
 begin
-	// Defaults
+	// defaults
 	ns_ps2_receiver = PS2_STATE_0_IDLE;
 
     case (s_ps2_receiver)
@@ -144,7 +144,7 @@ begin
 end
 
 /*****************************************************************************
- *                             Sequential logic                              *
+ *                             sequential logic                              *
  *****************************************************************************/
 
 
@@ -195,12 +195,12 @@ begin
 end
 
 /*****************************************************************************
- *                            Combinational logic                            *
+ *                            combinational logic                            *
  *****************************************************************************/
 
 
 /*****************************************************************************
- *                              Internal Modules                             *
+ *                              internal Modules                             *
  *****************************************************************************/
 
 

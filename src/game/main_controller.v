@@ -4,12 +4,12 @@ module main_controller(CLOCK_50, KEY, PS2_CLK, PS2_DAT,
 
 //purpose: to connect all modules together
 
-//INPUTS
-// CLOCK_50 = drives all our clocks
-// KEY = key[0] will be reset
+//iNPUTS
+// cLOCK_50 = drives all our clocks
+// kEY = key[0] will be reset
 //keyboard signals:
-// PS2_CLK = keyboard clock
-// PS2_DAT = keyboard data
+// pS2_CLK = keyboard clock
+// pS2_DAT = keyboard data
 
 input CLOCK_50;
 inout PS2_CLK, PS2_DAT;
@@ -17,7 +17,7 @@ input [3:0] KEY;
 output [7:0] VGA_R, VGA_G, VGA_B;
 output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N;
 
-// KEYBOARD CONNECTION WIRES
+// kEYBOARD CONNECTION WIRES
 
 wire [7:0] receiveddata;
 wire [0:0] receiveddataen, started, floorvalid, submit, correct, wrong, arrived, caught, move,check, newgame, newquestion, pickmoney;
@@ -26,20 +26,20 @@ wire[1:0] failcount, operator;
 wire [3:0] A, B;
 wire signed [7:0] finalanswer;
 
-// INSTATIATION OF PS2 CONTROLLER MODULE
+// iNSTATIATION OF PS2 CONTROLLER MODULE
 PS2_Controller ps2(.CLOCK_50(CLOCK_50), .reset(~KEY[0]), .PS2_CLK(PS2_CLK), .PS2_DAT(PS2_DAT), .received_data(receiveddata), .received_data_en(receiveddataen), .the_command(8'b00000000), .send_command(1'b0));
 // not using thecommand and sendcommand so just set to const numbers
 
-//CONNECT PS2 TO KEYBOARDCONTROLLER MODULE
+//cONNECT PS2 TO KEYBOARDCONTROLLER MODULE
 keyboardcontroller keyboard(.receiveddata(receiveddata), .receiveddataen(receiveddataen), .clk(CLOCK_50), .reset(KEY[0]), .gamestate(gamestate), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .submit(submit), .finalanswer(finalanswer));
 
-//CONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
+//cONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
 gamecontroller game(.clk(CLOCK_50), .reset(KEY[0]), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .correct(correct), .wrong(wrong), .arrived(arrived), .submit(submit), .caught(caught), .failcount(failcount), .playerfloor(playerfloor), .guardfloor(guardfloor), .moneyfloor(moneyfloor), .gamestate(gamestate), .targetfloor(targetfloor), .check(check), .newgame(newgame), .newquestion(newquestion), .pickmoney(pickmoney), .move(move));
 
-//CONNECT MATH MODULE
+//cONNECT MATH MODULE
 math math1(.clock(CLOCK_50), .start(newquestion), .reset(KEY[0]), .playerans(finalanswer), .enter(check), .A(A), .B(B), .operator(operator), .correct(correct), .failed(), .wrong(wrong), .failcount(failcount));
 
-// Assignment reserves a car for the whole trip, including stopped time.
+// assignment reserves a car for the whole trip, including stopped time.
 wire [2:0] currentfloor1, currentfloor2, targetfloor1, targetfloor2;
 wire [2:0] assignedFloor1, assignedFloor2;
 wire busy1, busy2, reserved1, reserved2, move1, move2, assign1, assign2;
@@ -81,7 +81,7 @@ elevatorAssignment assignment1 (
 wire [2:0] npcCurrent, npcDest;
 wire npcSpawn;
 wire enqueueNpc = npcSpawn && roundActive;
-// Break simultaneous arrivals in favor of the NPC; keep the player pending.
+// break simultaneous arrivals in favor of the NPC; keep the player pending.
 assign enqueuePlayer = roundActive && playerPending && !enqueueNpc;
 wire boardingPlayer;
 wire [1:0] boardingCount;
@@ -93,17 +93,43 @@ other_users npcs (
     .clock(CLOCK_50), .reset(KEY[0] && roundActive),
     .current(npcCurrent), .dest(npcDest), .requestValid(npcSpawn)
 );
-// Serialize queue claims. Each car times its own boarding stop.
+reg [2:0] enqueueFloor, enqueueDestination, boardingFloor;
+reg boardingPrimary, boardingUp;
+reg [1:0] boardingSeats;
+
+always @* begin
+    if (enqueuePlayer) begin
+        enqueueFloor = playerfloor;
+        enqueueDestination = targetfloor;
+    end else begin
+        enqueueFloor = npcCurrent;
+        enqueueDestination = npcDest;
+    end
+
+    if (grant1) begin
+        boardingFloor = currentfloor1;
+        boardingPrimary = primary1;
+        boardingUp = up1;
+        boardingSeats = seats1;
+    end else begin
+        boardingFloor = currentfloor2;
+        boardingPrimary = primary2;
+        boardingUp = up2;
+        boardingSeats = seats2;
+    end
+end
+
+// serialize queue claims. Each car times its own boarding stop.
 queue passengerQueue (
     .clock(CLOCK_50), .reset(KEY[0]),
-    .newcurr(enqueuePlayer ? playerfloor : npcCurrent),
-    .dest(enqueuePlayer ? targetfloor : npcDest),
+    .newcurr(enqueueFloor),
+    .dest(enqueueDestination),
     .newreqvalid(enqueuePlayer || enqueueNpc), .newreqPlayer(enqueuePlayer),
     .newreqready(queueReady), .reqaccepted(requestAccepted),
     .outcurr(pickupFloor), .outreqvalid(queuedRequest),
-    .pickupvalid(grant1 || grant2), .pickupfloor(grant1 ? currentfloor1 : currentfloor2),
-    .pickupPrimary(grant1 ? primary1 : primary2), .pickupUp(grant1 ? up1 : up2),
-    .pickupSeats(grant1 ? seats1 : seats2),
+    .pickupvalid(grant1 || grant2), .pickupfloor(boardingFloor),
+    .pickupPrimary(boardingPrimary), .pickupUp(boardingUp),
+    .pickupSeats(boardingSeats),
     .boardingCount(boardingCount), .boardingDest(boardingDest), .boardingPlayer(boardingPlayer),
     .waitingUp(waitingUp), .waitingDown(waitingDown), .firstUp(firstUp),
     .waitingCounts(waitingCounts)
@@ -168,7 +194,7 @@ always @(posedge CLOCK_50) begin
 end
 assign moneyfloor = savedMoneyFloor;
 
-// Expand the 3-bit channels to cover the full DE1-SoC VGA DAC range.
+// expand the 3-bit channels to cover the full DE1-SoC VGA DAC range.
 wire [2:0] red9, green9, blue9;
 assign VGA_R = {red9, red9, red9[2:1]};
 assign VGA_G = {green9, green9, green9[2:1]};

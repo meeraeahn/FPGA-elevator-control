@@ -1,4 +1,4 @@
-// Keep each floor's passengers in arrival order and dispatch the oldest
+// keep each floor's passengers in arrival order and dispatch the oldest
 // waiting floor that has no car assigned to its initial pickup.
 module queue (
     input clock, reset, newreqvalid, newreqPlayer, reqaccepted,
@@ -55,6 +55,7 @@ module queue (
     reg [3:0] remainingCount;
     reg [2:0] passengerDest;
     integer passenger;
+    reg eligible;
     always @* begin
         boardingCount = 0;
         boardingDest = 0;
@@ -65,10 +66,14 @@ module queue (
         remainingPlayers = 0;
         for (passenger = 0; passenger < 9; passenger = passenger + 1) begin
             passengerDest = destinations[pickupfloor][3*passenger +: 3];
+            if (sameFloorPlayerPickup)
+                eligible = passenger == 0;
+            else if (pickupUp)
+                eligible = passengerDest > pickupfloor;
+            else
+                eligible = passengerDest < pickupfloor;
             if (passenger < count[pickupfloor]) begin
-                if (pickupvalid && seatsUsed < pickupSeats &&
-                    (sameFloorPlayerPickup ? passenger == 0 :
-                     (pickupUp ? passengerDest > pickupfloor : passengerDest < pickupfloor))) begin
+                if (pickupvalid && seatsUsed < pickupSeats && eligible) begin
                     seatsUsed = seatsUsed + 2'd1;
                     if (players[pickupfloor][passenger]) begin
                         boardingPlayer = 1;
@@ -86,10 +91,24 @@ module queue (
     end
 
     wire sameFloor = pickupvalid && pickupfloor == newcurr;
-    wire [3:0] enqueueSlot = sameFloor ? remainingCount : count[newcurr];
-    wire queuedPlayer = sameFloor ? |remainingPlayers : |players[newcurr];
-    // Keep eight NPC spots even when the player joins the same floor's queue.
-    assign newreqready = enqueueSlot < (newreqPlayer || queuedPlayer ? 4'd9 : 4'd8);
+    reg [3:0] enqueueSlot, queueCapacity;
+    reg queuedPlayer;
+    always @* begin
+        if (sameFloor) begin
+            enqueueSlot = remainingCount;
+            queuedPlayer = |remainingPlayers;
+        end else begin
+            enqueueSlot = count[newcurr];
+            queuedPlayer = |players[newcurr];
+        end
+
+        // keep eight NPC spots even when the player joins the same floor's queue.
+        if (newreqPlayer || queuedPlayer)
+            queueCapacity = 4'd9;
+        else
+            queueCapacity = 4'd8;
+    end
+    assign newreqready = enqueueSlot < queueCapacity;
     wire enqueue = newreqvalid && newreqready;
     wire newFloor = enqueue && enqueueSlot == 0;
 
@@ -126,7 +145,7 @@ module queue (
                         players[index][enqueueSlot] <= newreqPlayer;
                     end
                 end
-                // Track relative age without a timestamp that can wrap.
+                // track relative age without a timestamp that can wrap.
                 if (newFloor) begin
                     if (newcurr == index)
                         older[index] <= 8'hff & ~(8'b1 << newcurr);

@@ -45,9 +45,12 @@ module math_tb;
         start = 0;
 
         repeat (10) @(posedge clock);
-        playerans = (operator == 2'd0) ? (A + B)
-                    : (operator == 2'd1) ? (A - B)
-                    : (A * B);
+        if (operator == 2'd0)
+            playerans = A + B;
+        else if (operator == 2'd1)
+            playerans = A - B;
+        else
+            playerans = A * B;
         enter = 1;
         @(posedge clock);
         enter = 0;

@@ -1,5 +1,5 @@
 // random number generating shift register 
-// Provides a decimal digit and six unfiltered LFSR bits.
+// provides a decimal digit and six unfiltered LFSR bits.
 module random (clock, reset, outputnum, lfsr_bits);
     input clock, reset;
     output reg [3:0] outputnum;

@@ -1,17 +1,17 @@
-// Verilog sources before the game integration fixes. Every line is commented.
+// verilog sources before the game integration fixes. Every line is commented.
 
 // ===== src/game/collision.v =====
 // module collision(playerfloor, guardfloor, playerstopped, guardstopped, caught);
 // 
 // //purpose: detect if player and guard land stop on the same floor -> player loses and game ends
 // 
-// //INPUTS
+// //iNPUTS
 // //playerfloor = floor player is currently on
 // //guardfloor = floor guard is currently on
 // //playerstopped = indicates whether the player is stopped
 // // guardstopped = indicates whether guard is stopped
 // 
-// //OUTPUTS
+// //oUTPUTS
 // //caught = if both are stopped on same floor, caught = 1 and player loses
 // 
 // input[0:0] playerstopped, guardstopped;
@@ -57,7 +57,7 @@
 //         1. make security 
 //         -> make another elevator 
 //         -> C is not callable, moves up and down at a certian speed, destination updates to player's current location every clock cycle 
-//         
+//
 // 
 // */
 // 
@@ -196,7 +196,7 @@
 // reg [2:0] prevTarget; // to account for previous target
 // reg [25:0] count;
 // 
-// //ELEVATOR RESET
+// //eLEVATOR RESET
 // // reset = 0 -> elevator resets to floor 0
 // // reset = 1 -> elevator continies as usual
 // 
@@ -207,11 +207,11 @@
 // 		elevatorDir <= 2'b00; // changes direction to idle
 // 
 // 	end else 
-// 	
-// 	// ELEVATOR DIRECTION
+//
+// 	// eLEVATOR DIRECTION
 // 	//compare the current vs target floors -> adjust direction to go up, down or stay still
 // 
-// 	//ELEVATOR MOVEMENT
+// 	//eLEVATOR MOVEMENT
 // 	//increment or decrement current floor by 1  accordingly
 // 	//should only icrement or decrement after 1 second
 // 
@@ -222,52 +222,52 @@
 // 		currentFloor <= currentFloor + 1;
 // 		end
 // 	end else
-// 	
+//
 // 	if(currentFloor > targetFloor) begin
 // 		elevatorDir <= 2'b10; //go down
-// 		
+//
 // 		if (count == 26'd49999999 && targetFloor == prevTarget)begin
 // 		currentFloor <= currentFloor - 1;
 // 		end
 // 	end else
-// 	
+//
 // 	elevatorDir <= 2'b00;
-// 	
+//
 // 	end
 // 
-// 	
-// // TIMER
+//
+// // tIMER
 // 
 // always @(posedge clock) begin
 // 
 // 
 // 	// reset if reset is active, idle or when the target changes midway
 // 	if(!reset || targetFloor == currentFloor ||  prevTarget != targetFloor) begin
-// 	
+//
 // 	count <= 26'd0; // reset to 0 when reset= 0 or idle
-// 	
+//
 // 	end else
-// 	
-// 		
+//
+//
 // 	// also check count if reached 50M (aka 1 second)
 // 	//if yes reset to 0 and move elevator
 // 	if(count == 26'd49999999) begin
 // 	count  <= 26'd0;
 // 	end
-// 	
-// 	
+//
+//
 // 	else 
-// 	
+//
 // 	count <= count + 1; // + 1 when elevator moves
 // 
 // end
 // 
-// //ASSIGN OUPUT
-// // ASSIGN OUTPUT
+// //aSSIGN OUPUT
+// // aSSIGN OUTPUT
 // assign arrival = (currentFloor == targetFloor); // 1 when floors are equal
 // 
 // 
-// // LOGIC FOR MULTIPLE REQUEST TIMER
+// // lOGIC FOR MULTIPLE REQUEST TIMER
 // // elevator moving 1 floor/sec -> if button is pushed while moving, account for it
 // 
 // always @(posedge clock) begin
@@ -288,14 +288,14 @@
 // //purpose of this module is to simulate elevator movement
 // // when floors accessed->will move 1 floor per sec
 // 
-// //INPUTS
+// //iNPUTS
 // // clk= timing of elebvator movement is 1 floor per sec
 // // reset = active low reset brings elevator to floor 0
 // // move = input from gamecontroller, tells elevator when to start moving to targetfloor
 // // targetfloor = user request
 // 
 // 
-// //OUTPUTS
+// //oUTPUTS
 // // currentfloor = current floor user is on
 // //elevatordirection = whether elevator is moving up down or still
 // // arrival = tells us when the elevator has reached a floor
@@ -309,7 +309,7 @@
 // output reg[2:0] currentfloor;
 // output reg[1:0] elevatordirection;
 // 
-// //MOVEMENT AUTHORIZATION LOGIC
+// //mOVEMENT AUTHORIZATION LOGIC
 // // must know when moving is allowed -> only when move = 1 ( correct ans to math )
 // reg moving; // tells elevator to keep moving if move  = 1 (remembers it)
 // assign busy = moving;
@@ -327,7 +327,7 @@
 // end
 // 
 // always @(posedge clk)begin
-//     
+//
 //     if(!reset)begin
 //         savedtarget <= 3'd0;
 //     end else if(move == 1 && moving == 0)begin
@@ -335,7 +335,7 @@
 //     end
 // end
 // 
-// //DIRECTION LOGIC
+// //dIRECTION LOGIC
 // parameter[1:0] idle = 2'b00, up = 2'b01, down = 2'b10;
 // reg [1:0] currentstate, nextstate;
 // 
@@ -359,17 +359,17 @@
 //     elevatordirection = currentstate;
 // end
 // 
-// // MOVEMENT LOGIC "activate" FSM 
+// // mOVEMENT LOGIC "activate" FSM
 // always @(posedge clk) begin
 // 
-//     //RESET LOGIC -> put player on floor 0 and reset elevators controls to 0
+//     //rESET LOGIC -> put player on floor 0 and reset elevators controls to 0
 // if(!reset) begin
 //     currentstate <= 0;
 // end else
 //     currentstate <= nextstate;
 // end 
 // 
-// // TIMER AND FLOOR MOVEMENT LOGIC
+// // tIMER AND FLOOR MOVEMENT LOGIC
 // 
 // reg [25:0] onesecondcounter; //26 bit needed
 // 
@@ -410,7 +410,7 @@
 // output reg [2:0] targetfloor;
 // output reg [0:0] move, check, newgame, newquestion, pickmoney;
 // 
-// // INPUT DEFINITIONS:
+// // iNPUT DEFINITIONS:
 // // clk = tells when FSM updates
 // // reset = when pressed  we return to start of game
 // //started = checks if start is pressed by user
@@ -423,7 +423,7 @@
 // // moneyfloor = floor w money
 // //caught = checks if user and guard stop at same floor
 // 
-// //OUTPUT DEFINITIONS:
+// //oUTPUT DEFINITIONS:
 // // gamestate = tells other modules what phase of game we are currently in
 // // targetfloor = floor requested by user
 // // move = indicates that the player is allowed to request elevator movement
@@ -440,7 +440,7 @@
 // 
 // // active low reset control
 // always @(posedge clk) begin
-//     
+//
 // if(!reset) begin
 //     currentstate <= start;
 // end else begin
@@ -492,10 +492,10 @@
 //     end
 // 
 //     check = 0;
-//     
+//
 //     if(submit  && currentstate == math && !caught) begin
 //         check = 1;
-//      
+//
 //     end
 // 
 //     newquestion = 0; //generate math question when entered math state
@@ -530,7 +530,7 @@
 // assign gamestate = currentstate; // output the game's current state
 // endmodule
 // 
-// // NEED WRONG AND FAILCOUNT AS OUPUTS IN MATH MODULE
+// // nEED WRONG AND FAILCOUNT AS OUPUTS IN MATH MODULE
 
 
 // ===== src/game/guardcontroller.v =====
@@ -539,14 +539,14 @@
 // 
 // // purpose : implement security guard, manages floor, movement and stopping at each floor
 // 
-// //INPUTS
+// //iNPUTS
 // // clk = for automated speed
 // // reset = active low resets guard to 7
 // // guardstart = guard will start moving when user begins game (so this indicates game start)
 // // playerfloor = tracks player's current floor because guard will slowly chase them
 // // guardtarget = tells request module about which floor the guard wants to go to (not needed if just follows player)
 // 
-// //OUTPUTS
+// //oUTPUTS
 // // guarddirection = idle, up , down 
 // // guardstopped = always 1 since guard moves instatly floor to floor
 // // guardfloor = store guards current floor
@@ -560,17 +560,22 @@
 // //output [2:0] guardtarget;
 // output reg[2:0] guardfloor;
 // 
-// //assign guardtarget = guardstart ? playerfloor : guardfloor;
+// // always @* begin
+// //     if (guardstart)
+// //         guardtarget = playerfloor;
+// //     else
+// //         guardtarget = guardfloor;
+// // end
 // // if 1, targets playerfloor
 // // if 0 targets guardfloor (stay at its location)
-// // DIRECTION LOGIC FSM
+// // dIRECTION LOGIC FSM
 // 
 // parameter [1:0] idle = 2'b00, up = 2'b01, down = 2'b10;
 // 
 // reg[1:0] currentstate, nextstate;
 // 
 // always @(*) begin
-//     
+//
 //     nextstate = currentstate;
 // 
 //     case(currentstate)
@@ -604,13 +609,13 @@
 //     end
 // end
 // 
-// //GUARD floor
+// //gUARD floor
 // always @(posedge clk)begin
 //     if(!reset) begin
 //         guardfloor <= 3'd7; // initialize to floor 7
 // 
 //     end else if(counter == 28'd149999999 && guardstart == 1) begin
-//         
+//
 //         if(guardfloor > playerfloor)begin
 //             guardfloor <= guardfloor - 1; 
 //         end else if (guardfloor < playerfloor) begin
@@ -639,7 +644,7 @@
 // end
 // 
 // 
-// //OUTPUT LOGIC
+// //oUTPUT LOGIC
 // assign guardstopped = 1; // so guardstopped is 1 when guard is stopped on a floor
 // 
 // 
@@ -651,7 +656,7 @@
 // 
 // //purpose: turn input from keyboard into signals for our modules
 // 
-// //SIGNALS: (keyboard = meaning)
+// //sIGNALS: (keyboard = meaning)
 // // space (starting screen) =  start the game
 // // enter (to enter a math answer) = submit the answer
 // // #'s 0 to 7 = floor # requested by user
@@ -661,7 +666,7 @@
 // // ps/2 controller (given module) receives electric signals through cable from keyboard and turns it into a code
 // // keyboardcontroller then takes that code and turns it into our input signals for gamecontroller
 // 
-// //INPUTS
+// //iNPUTS
 // //inputs given by ps/2 module:
 // //received_data = tells us WHAT the code sent by user on keyboard is
 // // received_data_en = tells us WHEN the code is sent
@@ -670,7 +675,7 @@
 // // reset = active low
 // // gamestate = tells which part of game we are in
 // 
-// //OUTPUTS
+// //oUTPUTS
 // //started = tells gamemcontroller to start the game
 // // floorinput = to store the requested floor selected by player
 // //floorvalid = tells us that a valid floor # is selected by user
@@ -687,7 +692,7 @@
 // output reg [2:0] floorinput;
 // output reg signed [7:0] finalanswer; // signed for pos or neg
 // 
-// //RESET AND GETTING CODE LOGIC
+// //rESET AND GETTING CODE LOGIC
 // reg[7:0] getcode; //stores code received from ps2 board
 // reg[0:0] keyReleased; // track if release or not
 // 
@@ -697,12 +702,12 @@
 // 
 //     getcode <= 8'b00000000;
 //     keyReleased <= 0;
-//        
+//
 //     end else begin
 //         if(receiveddataen == 1) begin
-//            
+//
 // 
-//             // KEY RELEASE LOGIC
+//             // kEY RELEASE LOGIC
 //             // needed so that controller doesn't count user input twice
 // 
 //             // ie: 5 sends code 2E, user releases 5, sends code F0 and 2E, needs to recognize 2E isnt another 5 input
@@ -720,14 +725,14 @@
 //     end 
 // end 
 // 
-// // DECODE LOGIC
+// // dECODE LOGIC
 // // turn codes to numbers 
 // 
 // reg[3:0] digit; // 4 bits for 0 to 9
 // reg [0:0] valid; // flag for if a new digit is entered
 // 
 // always @(posedge clk) begin
-//     
+//
 //     if (!reset) begin
 //         digit <= 4'd0;
 //         valid <= 0;
@@ -736,9 +741,9 @@
 // valid <= 0; // default
 // 
 //         if(receiveddataen == 1 && keyReleased == 0) begin
-//             
+//
 //                case(receiveddata)
-//     
+//
 //     8'h45: begin digit <= 4'd0; 
 //     valid <= 1; end
 //     8'h16: begin digit <= 4'd1;
@@ -766,26 +771,26 @@
 //     end
 // end
 // 
-// // MULTIDIGIT ANSWER LOGIC
+// // mULTIDIGIT ANSWER LOGIC
 // // if more than 1 digit entered -> multiple first digit by 10, add second digit
 // 
 // // if enter is pressed -> user has inputted their full answer to question, so reset answer back to 0 for next question
 // always @(posedge clk) begin
-//     
+//
 //     if(!reset)begin
 //         answer <= 8'b00000000;
 //     end else begin
-//     
+//
 //     if(valid == 1 && gamestate == 3'b010) begin
 //         answer <= answer*10 + digit;
 //     end else if(receiveddata == 8'h5A && receiveddataen == 1 && keyReleased == 0 && gamestate == 3'b010) begin
 //             answer<=8'b00000000;
 //         end
-//     
+//
 //     end
 //     end
 // 
-// // NEGATIVE ANS LOGIC
+// // nEGATIVE ANS LOGIC
 // 
 // reg[0:0] sign; // keep track of sign of ans
 // // 8'h4E is codefor - symbol
@@ -824,26 +829,26 @@
 //     end else begin
 //         finalanswer<=answer;
 //     end
-//     
+//
 //     end
-//     
+//
 // end
 // 
-// // FLOOR SELECTION LOGIC
+// // fLOOR SELECTION LOGIC
 // 
 // always@ (posedge clk)begin
-//    
+//
 //     if(!reset) begin
 //         floorinput <= 3'b000;
 //         floorvalid <= 0;
 //     end else begin 
 // 
 //          floorvalid <= 0; //reset to 0 every clock cycle so it doesnt keep signaling a new selection
-//         
+//
 //         if(gamestate == 3'b001 && receiveddataen == 1 && keyReleased == 0)
-//           
+//
 //           case(receiveddata)
-//    
+//
 //     8'h45: begin floorinput <= 3'd0; 
 //     floorvalid <= 1; end
 //     8'h16: begin floorinput <= 3'd1;
@@ -863,11 +868,11 @@
 // 
 //     default: floorvalid<= 0;
 //           endcase
-//         
+//
 //     end
 // end
 // 
-// // STARTING GAME LOGIC
+// // sTARTING GAME LOGIC
 // // starts when spacebar is pushed -> 8'h29
 // 
 // always @(posedge clk)begin
@@ -884,11 +889,11 @@
 
 // ===== src/game/main.v =====
 // module main_controller ();
-//     // TOP MODULE 
+//     // tOP MODULE
 // 
 // 
 // 
-//     
+//
 //     // money floor randomization 
 //     wire [3:0] rando;
 //     reg  [2:0] money;   // since floor 1-8, 3 bits enough to express 8 diff floors (0-7)
@@ -926,12 +931,12 @@
 // 
 // //purpose: to connect all modules together
 // 
-// //INPUTS
-// // CLOCK_50 = drives all our clocks
-// // KEY = key[0] will be reset
+// //iNPUTS
+// // cLOCK_50 = drives all our clocks
+// // kEY = key[0] will be reset
 // //keyboard signals:
-// // PS2_CLK = keyboard clock
-// // PS2_DAT = keyboard data
+// // pS2_CLK = keyboard clock
+// // pS2_DAT = keyboard data
 // 
 // input CLOCK_50;
 // inout PS2_CLK, PS2_DAT;
@@ -939,7 +944,7 @@
 // output [2:0] VGA_R, VGA_G, VGA_B;
 // output VGA_CLK, VGA_HS, VGA_VS, VGA_BLANK_N, VGA_SYNC_N;
 // 
-// // KEYBOARD CONNECTION WIRES
+// // kEYBOARD CONNECTION WIRES
 // 
 // wire [7:0] receiveddata;
 // wire [0:0] receiveddataen, started, floorvalid, submit, correct, wrong, arrived, caught, move,check, newgame, newquestion, pickmoney, failed;
@@ -948,21 +953,21 @@
 // wire [3:0] A, B;
 // wire signed [7:0] finalanswer;
 // 
-// // INSTATIATION OF PS2 CONTROLLER MODULE
+// // iNSTATIATION OF PS2 CONTROLLER MODULE
 // PS2_Controller ps2(.CLOCK_50(CLOCK_50), .reset(~KEY[0]), .PS2_CLK(PS2_CLK), .PS2_DAT(PS2_DAT), .received_data(receiveddata), .received_data_en(receiveddataen), .the_command(8'b00000000), .send_command(1'b0));
 // // not using thecommand and sendcommand so just set to const numbers
 // 
-// //CONNECT PS2 TO KEYBOARDCONTROLLER MODULE
+// //cONNECT PS2 TO KEYBOARDCONTROLLER MODULE
 // keyboardcontroller keyboard(.receiveddata(receiveddata), .receiveddataen(receiveddataen), .clk(CLOCK_50), .reset(KEY[0]), .gamestate(gamestate), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .submit(submit), .finalanswer(finalanswer));
 // 
-// //CONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
+// //cONNECT GAMECOTROLLER MODULE TO KEYOARDCONTROLLER MODULE
 // gamecontroller game(.clk(CLOCK_50), .reset(KEY[0]), .started(started), .floorinput(floorinput), .floorvalid(floorvalid), .correct(correct), .wrong(wrong), .arrived(arrived), .submit(submit), .caught(caught), .failcount(failcount), .playerfloor(playerfloor), .guardfloor(guardfloor), .moneyfloor(moneyfloor), .gamestate(gamestate), .targetfloor(targetfloor), .check(check), .newgame(newgame), .newquestion(newquestion), .pickmoney(pickmoney), .move(move));
 // 
-// //CONNECT MATH MODULE
+// //cONNECT MATH MODULE
 // math math1(.clock(CLOCK_50), .start(newquestion), .reset(KEY[0]), .playerans(finalanswer), .enter(check), .A(A), .B(B), .operator(operator), .correct(correct), .failed(failed));
 // //to change once signals wrong and failcount added
 // 
-// // INSTATIATION OF 2 ELEVATORS (shared by player, guard and npcs)
+// // iNSTATIATION OF 2 ELEVATORS (shared by player, guard and npcs)
 // wire[2:0] currentfloor1, currentfloor2, targetfloor1, targetfloor2;
 // wire[1:0] direction1, direction2;
 // wire [0:0] arrival1, arrival2, playerstopped1, playerstopped2, busy1, busy2, move1, move2;
@@ -971,7 +976,7 @@
 //     elevatorcontroller e1(.clk(CLOCK_50), .reset(KEY[0]),.move(move1), .targetfloor(targetfloor1), .currentfloor(currentfloor1), .elevatordirection(direction1), .arrival(arrival1), .playerstopped(playerstopped1), .busy(busy1));
 //     elevatorcontroller e2(.clk(CLOCK_50), .reset(KEY[0]),.move(move2), .targetfloor(targetfloor2), .currentfloor(currentfloor2), .elevatordirection(direction2), .arrival(arrival2), .playerstopped(playerstopped2), .busy(busy2));
 // 
-// // CONNECT ELEVATORASSIGNMENT MODULE
+// // cONNECT ELEVATORASSIGNMENT MODULE
 // wire [2:0] requestedfloor;
 // wire requestvalid, requestAccepted;
 // elevatorAssignment assignment1(.clock(CLOCK_50), .reset(KEY[0]), .personfloor(requestedfloor), .requestValid(requestvalid), .floorA(currentfloor1), .floorB(currentfloor2), .busyA(busy1), .busyB(busy2), .targetA(targetfloor1), .targetB(targetfloor2), .assignA(move1), .assignB(move2), .requestAccepted(requestAccepted));
@@ -1105,7 +1110,7 @@
 //                             // state should also stay the same at waitans 
 //                         end
 //                     end 
-//                     
+//
 //                 end
 //             endcase
 // 
@@ -1156,13 +1161,13 @@
 //                 current      <= pickup_sample;
 // 
 //                 if (dest_sample == pickup_sample) begin
-//                     dest <= dest_sample + 3'd1;  // Floor 7 wraps to floor 0.
+//                     dest <= dest_sample + 3'd1;  // floor 7 wraps to floor 0.
 //                 end else begin
 //                     dest <= dest_sample;
 //                 end
 // 
 //                 requestValid <= 1'b1;
-//                 
+//
 //             end else begin
 //                 twosec <= twosec + 27'd1;
 //             end
@@ -1178,7 +1183,7 @@
 // 
 // //purpose: track player floor and which elevator the player is riding
 // 
-// //INPUTS
+// //iNPUTS
 // // clk = clock
 // // reset = active low reset, player starts at floor 0
 // // playerboard1 = player boards elevator 1
@@ -1187,7 +1192,7 @@
 // // currentfloor2 = elevator 2 current floor
 // // targetfloor = player's destination floor
 // 
-// //OUTPUTS
+// //oUTPUTS
 // // playerfloor = player's current floor
 // // playerstopped = 1 when player is not riding
 // // arrived = 1 for one clock cycle when player reaches destination
@@ -1199,7 +1204,7 @@
 // output[0:0] playerstopped;
 // output reg[0:0] arrived;
 // 
-// //PLAYER STATE FSM
+// //pLAYER STATE FSM
 // parameter[1:0] waiting = 2'b00, elevator1 = 2'b01, elevator2 = 2'b10;
 // 
 // reg[1:0] currentstate;
@@ -1250,7 +1255,7 @@
 //     end
 // end
 // 
-// //OUTPUT LOGIC
+// //oUTPUT LOGIC
 // assign playerstopped = (currentstate == waiting);
 // 
 // endmodule
@@ -1283,7 +1288,7 @@
 // */
 // 
 // /*
-//     LOGIC:
+//     lOGIC:
 // 
 //     first come first out fifo queue BUT
 //         if multiple people are waiting on the same floor, onboard at the same time, no matter of their location in the queue 
@@ -1294,7 +1299,7 @@
 // */
 // 
 // module queue (clock, reset, newcurr, dest, reqaccepted, pickupvalid, pickupfloor, newreqvalid, outcurr, outreqvalid, boardingCount, boardingDest, newreqready, pickupBusy);
-//     parameter [25:0] PICKUP_CYCLES = 26'd50_000_000; // One second at 50 MHz.
+//     parameter [25:0] PICKUP_CYCLES = 26'd50_000_000; // one second at 50 MHz.
 //     // one second per floor (when boarding) number of persons does not matter
 //     // just one second per boarding event 
 //     input clock, reset, newreqvalid, reqaccepted, pickupvalid;
@@ -1303,9 +1308,9 @@
 //     output outreqvalid, newreqready;
 //     output[2:0] outcurr; 
 //     output reg [3:0] boardingCount;
-//     output [23:0] boardingDest;
+//     output reg [23:0] boardingDest;
 //     output reg pickupBusy;
-//     
+//
 //     wire enqueue, inready; 
 // 
 //     reg [3:0] waitingCount [0:7];
@@ -1316,28 +1321,37 @@
 // 
 //     wire needsPickup, acceptPassenger, boardGroup;
 //     wire assigningPickup, startPickup, boardingNewRequestFloor;
-//     wire [3:0] nextPassengerSlot;
+//     reg [3:0] nextPassengerSlot;
 // 
 //     assign assigningPickup = outreqvalid && reqaccepted;
-//     // An elevator already at the pickup floor can accept and start pickup together.
+//     // an elevator already at the pickup floor can accept and start pickup together.
 //     assign startPickup = !pickupBusy && pickupvalid &&
 //                          (pickupAssigned[pickupfloor] ||
 //                           (assigningPickup && outcurr == pickupfloor));
 //     assign boardGroup = pickupBusy && (pickupCounter == PICKUP_CYCLES - 26'd1);
 // 
-//     // A new passenger arriving as a group boards starts the next pickup.
+//     // a new passenger arriving as a group boards starts the next pickup.
 //     assign boardingNewRequestFloor = boardGroup && (newcurr == boardingFloor);
-//     assign nextPassengerSlot = boardingNewRequestFloor ? 4'd0
-//                                                         : waitingCount[newcurr];
+//     always @* begin
+//         if (boardingNewRequestFloor)
+//             nextPassengerSlot = 4'd0;
+//         else
+//             nextPassengerSlot = waitingCount[newcurr];
+//     end
 //     assign needsPickup = (nextPassengerSlot == 4'd0);
 // 
 //     assign newreqready = (nextPassengerSlot < 4'd8) && (!needsPickup || inready);
 //     assign acceptPassenger = newreqvalid && newreqready;
 //     assign enqueue = acceptPassenger && needsPickup;
 // 
-//     // Latch on the clock edge with nonzero boardingCount, as pickupBusy clears.
-//     // Only the first boardingCount destination slots are valid.
-//     assign boardingDest = boardGroup ? waitingDest[boardingFloor] : 24'd0;
+//     // latch on the clock edge with nonzero boardingCount, as pickupBusy clears.
+//     // only the first boardingCount destination slots are valid.
+//     always @* begin
+//         if (boardGroup)
+//             boardingDest = waitingDest[boardingFloor];
+//         else
+//             boardingDest = 24'd0;
+//     end
 // 
 //     always @(*) begin
 //         if (boardGroup)
@@ -1369,17 +1383,17 @@
 //                 pickupCounter <= pickupCounter + 26'd1;
 //             end
 // 
-//             // The elevator accepted the pickup floor.
+//             // the elevator accepted the pickup floor.
 //             if (assigningPickup)
 //                 pickupAssigned[outcurr] <= 1'b1;
 // 
-//             // The pickup delay finished, so the whole group boards.
+//             // the pickup delay finished, so the whole group boards.
 //             if (boardGroup) begin
 //                 waitingCount[boardingFloor] <= 4'd0;
 //                 pickupAssigned[boardingFloor] <= 1'b0;
 //             end
 // 
-//             // Store the destination in the next free passenger slot.
+//             // store the destination in the next free passenger slot.
 //             if (acceptPassenger) begin
 //                 waitingDest[newcurr][3 * nextPassengerSlot +: 3] <= dest;
 //                 waitingCount[newcurr] <= nextPassengerSlot + 4'd1;
@@ -1425,7 +1439,7 @@
 //     assign inready = (count != 4'd8) || pop;
 //     // if inready is 0, that means all 8 floors have at least a person waiting 
 //     // therefore should not push any more, since there are only 8 floors in the building 
-//     
+//
 //     assign push = invalid && inready;
 // 
 //     always @(posedge clock) begin
@@ -1462,7 +1476,7 @@
 
 // ===== src/game/random.v =====
 // // random number generating shift register 
-// // Provides a decimal digit and six unfiltered LFSR bits.
+// // provides a decimal digit and six unfiltered LFSR bits.
 // module random (clock, reset, outputnum, lfsr_bits);
 //     input clock, reset;
 //     output reg [3:0] outputnum;
@@ -1527,7 +1541,7 @@
 //         requestValid <= 1'b0;
 //         prev <= 1'b1;
 //     end else begin
-//         // KEY[1] = 0 when pressed; detect falling edge
+//         // kEY[1] = 0 when pressed; detect falling edge
 //         prev <= requestButton;  // at rising clk edge, prev will recieve current button state 
 // 
 //         // store a request only if no request is pending
@@ -1551,52 +1565,52 @@
 // ===== src/input_source/Altera_UP_PS2.v =====
 // /*****************************************************************************
 //  *                                                                           *
-//  * Module:       Altera_UP_PS2                                               *
-//  * Description:                                                              *
-//  *      This module communicates with the PS2 core.                          *
+//  * module:       Altera_UP_PS2                                               *
+//  * description:                                                              *
+//  *      this module communicates with the PS2 core.                          *
 //  *                                                                           *
 //  *****************************************************************************/
 // 
 // module PS2_Controller #(parameter INITIALIZE_MOUSE = 0) (
-// 	// Inputs
+// 	// inputs
 // 	CLOCK_50,
 // 	reset,
 // 
 // 	the_command,
 // 	send_command,
 // 
-// 	// Bidirectionals
-// 	PS2_CLK,					// PS2 Clock
-//  	PS2_DAT,					// PS2 Data
+// 	// bidirectionals
+// 	PS2_CLK,					// pS2 Clock
+//  	PS2_DAT,					// pS2 Data
 // 
-// 	// Outputs
+// 	// outputs
 // 	command_was_sent,
 // 	error_communication_timed_out,
 // 
 // 	received_data,
-// 	received_data_en			// If 1 - new data has been received
+// 	received_data_en			// if 1 - new data has been received
 // );
 // 
 // /*****************************************************************************
-//  *                           Parameter Declarations                          *
+//  *                           parameter Declarations                          *
 //  *****************************************************************************/
 // 
 // 
 // /*****************************************************************************
-//  *                             Port Declarations                             *
+//  *                             port Declarations                             *
 //  *****************************************************************************/
-// // Inputs
+// // inputs
 // input			CLOCK_50;
 // input			reset;
 // 
 // input	[7:0]	the_command;
 // input			send_command;
 // 
-// // Bidirectionals
+// // bidirectionals
 // inout			PS2_CLK;
 // inout		 	PS2_DAT;
 // 
-// // Outputs
+// // outputs
 // output			command_was_sent;
 // output			error_communication_timed_out;
 // 
@@ -1608,17 +1622,33 @@
 // 
 // generate
 // 	if(INITIALIZE_MOUSE) begin
-// 		assign the_command_w = init_done ? the_command : 8'hf4;
-// 		assign send_command_w = init_done ? send_command : (!command_was_sent_w && !error_communication_timed_out_w);
-// 		assign command_was_sent = init_done ? command_was_sent_w : 0;
-// 		assign error_communication_timed_out = init_done ? error_communication_timed_out_w : 1;
-// 		
 // 		reg init_done;
-// 		
+// 		reg [7:0] selected_command;
+// 		reg selected_send, selected_sent, selected_timeout;
+//
+// 		always @* begin
+// 			if (init_done) begin
+// 				selected_command = the_command;
+// 				selected_send = send_command;
+// 				selected_sent = command_was_sent_w;
+// 				selected_timeout = error_communication_timed_out_w;
+// 			end else begin
+// 				selected_command = 8'hf4;
+// 				selected_send = !command_was_sent_w && !error_communication_timed_out_w;
+// 				selected_sent = 1'b0;
+// 				selected_timeout = 1'b1;
+// 			end
+// 		end
+//
+// 		assign the_command_w = selected_command;
+// 		assign send_command_w = selected_send;
+// 		assign command_was_sent = selected_sent;
+// 		assign error_communication_timed_out = selected_timeout;
+//
 // 		always @(posedge CLOCK_50)
 // 			if(reset) init_done <= 0;
 // 			else if(command_was_sent_w) init_done <= 1;
-// 		
+//
 // 	end else begin
 // 		assign the_command_w = the_command;
 // 		assign send_command_w = send_command;
@@ -1628,7 +1658,7 @@
 // endgenerate
 // 
 // /*****************************************************************************
-//  *                           Constant Declarations                           *
+//  *                           constant Declarations                           *
 //  *****************************************************************************/
 // // states
 // localparam	PS2_STATE_0_IDLE			= 3'h0,
@@ -1638,28 +1668,28 @@
 // 			PS2_STATE_4_END_DELAYED		= 3'h4;
 // 
 // /*****************************************************************************
-//  *                 Internal wires and registers Declarations                 *
+//  *                 internal wires and registers Declarations                 *
 //  *****************************************************************************/
-// // Internal Wires
-// wire			ps2_clk_posedge;
-// wire			ps2_clk_negedge;
+// // internal Wires
+// reg			ps2_clk_posedge;
+// reg			ps2_clk_negedge;
 // 
 // wire			start_receiving_data;
 // wire			wait_for_incoming_data;
 // 
-// // Internal Registers
+// // internal Registers
 // reg		[7:0]	idle_counter;
 // 
 // reg				ps2_clk_reg;
 // reg				ps2_data_reg;
 // reg				last_ps2_clk;
 // 
-// // State Machine Registers
+// // state Machine Registers
 // reg		[2:0]	ns_ps2_transceiver;
 // reg		[2:0]	s_ps2_transceiver;
 // 
 // /*****************************************************************************
-//  *                         Finite State Machine(s)                           *
+//  *                         finite State Machine(s)                           *
 //  *****************************************************************************/
 // 
 // always @(posedge CLOCK_50)
@@ -1672,7 +1702,7 @@
 // 
 // always @(*)
 // begin
-// 	// Defaults
+// 	// defaults
 // 	ns_ps2_transceiver = PS2_STATE_0_IDLE;
 // 
 //     case (s_ps2_transceiver)
@@ -1728,7 +1758,7 @@
 // end
 // 
 // /*****************************************************************************
-//  *                             Sequential logic                              *
+//  *                             sequential logic                              *
 //  *****************************************************************************/
 // 
 // always @(posedge CLOCK_50)
@@ -1761,24 +1791,32 @@
 // end
 // 
 // /*****************************************************************************
-//  *                            Combinational logic                            *
+//  *                            combinational logic                            *
 //  *****************************************************************************/
 // 
-// assign ps2_clk_posedge = 
-// 			((ps2_clk_reg == 1'b1) && (last_ps2_clk == 1'b0)) ? 1'b1 : 1'b0;
-// assign ps2_clk_negedge = 
-// 			((ps2_clk_reg == 1'b0) && (last_ps2_clk == 1'b1)) ? 1'b1 : 1'b0;
+// always @* begin
+// 	if (ps2_clk_reg == 1'b1 && last_ps2_clk == 1'b0)
+// 		ps2_clk_posedge = 1'b1;
+// 	else
+// 		ps2_clk_posedge = 1'b0;
+// end
+// always @* begin
+// 	if (ps2_clk_reg == 1'b0 && last_ps2_clk == 1'b1)
+// 		ps2_clk_negedge = 1'b1;
+// 	else
+// 		ps2_clk_negedge = 1'b0;
+// end
 // 
 // assign start_receiving_data		= (s_ps2_transceiver == PS2_STATE_1_DATA_IN);
 // assign wait_for_incoming_data	= 
 // 			(s_ps2_transceiver == PS2_STATE_3_END_TRANSFER);
 // 
 // /*****************************************************************************
-//  *                              Internal Modules                             *
+//  *                              internal Modules                             *
 //  *****************************************************************************/
 // 
 // Altera_UP_PS2_Data_In PS2_Data_In (
-// 	// Inputs
+// 	// inputs
 // 	.clk							(CLOCK_50),
 // 	.reset							(reset),
 // 
@@ -1789,15 +1827,15 @@
 // 	.ps2_clk_negedge				(ps2_clk_negedge),
 // 	.ps2_data						(ps2_data_reg),
 // 
-// 	// Bidirectionals
+// 	// bidirectionals
 // 
-// 	// Outputs
+// 	// outputs
 // 	.received_data					(received_data),
 // 	.received_data_en				(received_data_en)
 // );
 // 
 // Altera_UP_PS2_Command_Out PS2_Command_Out (
-// 	// Inputs
+// 	// inputs
 // 	.clk							(CLOCK_50),
 // 	.reset							(reset),
 // 
@@ -1807,31 +1845,30 @@
 // 	.ps2_clk_posedge				(ps2_clk_posedge),
 // 	.ps2_clk_negedge				(ps2_clk_negedge),
 // 
-// 	// Bidirectionals
+// 	// bidirectionals
 // 	.PS2_CLK						(PS2_CLK),
 //  	.PS2_DAT						(PS2_DAT),
 // 
-// 	// Outputs
+// 	// outputs
 // 	.command_was_sent				(command_was_sent_w),
 // 	.error_communication_timed_out	(error_communication_timed_out_w)
 // );
 // 
 // endmodule
-// 
 
 
 // ===== src/input_source/Altera_UP_PS2_Command_Out .v =====
 // /*****************************************************************************
 //  *                                                                           *
-//  * Module:       Altera_UP_PS2_Command_Out                                   *
-//  * Description:                                                              *
-//  *      This module sends commands out to the PS2 core.                      *
+//  * module:       Altera_UP_PS2_Command_Out                                   *
+//  * description:                                                              *
+//  *      this module sends commands out to the PS2 core.                      *
 //  *                                                                           *
 //  *****************************************************************************/
 // 
 // 
 // module Altera_UP_PS2_Command_Out (
-// 	// Inputs
+// 	// inputs
 // 	clk,
 // 	reset,
 // 
@@ -1841,20 +1878,20 @@
 // 	ps2_clk_posedge,
 // 	ps2_clk_negedge,
 // 
-// 	// Bidirectionals
+// 	// bidirectionals
 // 	PS2_CLK,
 //  	PS2_DAT,
 // 
-// 	// Outputs
+// 	// outputs
 // 	command_was_sent,
 // 	error_communication_timed_out
 // );
 // 
 // /*****************************************************************************
-//  *                           Parameter Declarations                          *
+//  *                           parameter Declarations                          *
 //  *****************************************************************************/
 // 
-// // Timing info for initiating Host-to-Device communication 
+// // timing info for initiating Host-to-Device communication
 // //   when using a 50MHz system clock
 // parameter	CLOCK_CYCLES_FOR_101US		= 5050;
 // parameter	NUMBER_OF_BITS_FOR_101US	= 13;
@@ -1864,22 +1901,22 @@
 // //parameter	NUMBER_OF_BITS_FOR_101US	= 6;
 // //parameter	COUNTER_INCREMENT_FOR_101US	= 6'h01;
 // 
-// // Timing info for start of transmission error 
+// // timing info for start of transmission error
 // //   when using a 50MHz system clock
 // parameter	CLOCK_CYCLES_FOR_15MS		= 750000;
 // parameter	NUMBER_OF_BITS_FOR_15MS		= 20;
 // parameter	COUNTER_INCREMENT_FOR_15MS	= 20'h00001;
 // 
-// // Timing info for sending data error 
+// // timing info for sending data error
 // //   when using a 50MHz system clock
 // parameter	CLOCK_CYCLES_FOR_2MS		= 100000;
 // parameter	NUMBER_OF_BITS_FOR_2MS		= 17;
 // parameter	COUNTER_INCREMENT_FOR_2MS	= 17'h00001;
 // 
 // /*****************************************************************************
-//  *                             Port Declarations                             *
+//  *                             port Declarations                             *
 //  *****************************************************************************/
-// // Inputs
+// // inputs
 // input				clk;
 // input				reset;
 // 
@@ -1889,16 +1926,16 @@
 // input				ps2_clk_posedge;
 // input				ps2_clk_negedge;
 // 
-// // Bidirectionals
+// // bidirectionals
 // inout				PS2_CLK;
 // inout			 	PS2_DAT;
 // 
-// // Outputs
+// // outputs
 // output	reg			command_was_sent;
 // output	reg		 	error_communication_timed_out;
 // 
 // /*****************************************************************************
-//  *                           Constant Declarations                           *
+//  *                           constant Declarations                           *
 //  *****************************************************************************/
 // // states
 // parameter	PS2_STATE_0_IDLE					= 3'h0,
@@ -1911,11 +1948,11 @@
 // 			PS2_STATE_7_TRANSMISSION_ERROR		= 3'h7;
 // 
 // /*****************************************************************************
-//  *                 Internal wires and registers Declarations                 *
+//  *                 internal wires and registers Declarations                 *
 //  *****************************************************************************/
-// // Internal Wires
+// // internal Wires
 // 
-// // Internal Registers
+// // internal Registers
 // reg			[3:0]	cur_bit;
 // reg			[8:0]	ps2_command;
 // 
@@ -1924,12 +1961,12 @@
 // reg			[NUMBER_OF_BITS_FOR_15MS:1]		waiting_counter;
 // reg			[NUMBER_OF_BITS_FOR_2MS:1]		transfer_counter;
 // 
-// // State Machine Registers
+// // state Machine Registers
 // reg			[2:0]	ns_ps2_transmitter;
 // reg			[2:0]	s_ps2_transmitter;
 // 
 // /*****************************************************************************
-//  *                         Finite State Machine(s)                           *
+//  *                         finite State Machine(s)                           *
 //  *****************************************************************************/
 // 
 // always @(posedge clk)
@@ -1942,7 +1979,7 @@
 // 
 // always @(*)
 // begin
-// 	// Defaults
+// 	// defaults
 // 	ns_ps2_transmitter = PS2_STATE_0_IDLE;
 // 
 //     case (s_ps2_transmitter)
@@ -2018,7 +2055,7 @@
 // end
 // 
 // /*****************************************************************************
-//  *                             Sequential logic                              *
+//  *                             sequential logic                              *
 //  *****************************************************************************/
 // 
 // always @(posedge clk)
@@ -2102,23 +2139,30 @@
 // end
 // 
 // /*****************************************************************************
-//  *                            Combinational logic                            *
+//  *                            combinational logic                            *
 //  *****************************************************************************/
 // 
-// assign PS2_CLK	= 
-// 	(s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION) ? 
-// 		1'b0 :
-// 		1'bz;
-// 
-// assign PS2_DAT	= 
-// 	(s_ps2_transmitter == PS2_STATE_3_TRANSMIT_DATA) ? ps2_command[cur_bit] :
-// 	(s_ps2_transmitter == PS2_STATE_2_WAIT_FOR_CLOCK) ? 1'b0 :
-// 	((s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION) && 
-// 		(command_initiate_counter[NUMBER_OF_BITS_FOR_101US] == 1'b1)) ? 1'b0 : 
-// 			1'bz;
+// reg ps2_clk_drive, ps2_dat_drive;
+// always @* begin
+// 	if (s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION)
+// 		ps2_clk_drive = 1'b0;
+// 	else
+// 		ps2_clk_drive = 1'bz;
+//
+// 	if (s_ps2_transmitter == PS2_STATE_3_TRANSMIT_DATA)
+// 		ps2_dat_drive = ps2_command[cur_bit];
+// 	else if (s_ps2_transmitter == PS2_STATE_2_WAIT_FOR_CLOCK ||
+// 	         (s_ps2_transmitter == PS2_STATE_1_INITIATE_COMMUNICATION &&
+// 	          command_initiate_counter[NUMBER_OF_BITS_FOR_101US] == 1'b1))
+// 		ps2_dat_drive = 1'b0;
+// 	else
+// 		ps2_dat_drive = 1'bz;
+// end
+// assign PS2_CLK = ps2_clk_drive;
+// assign PS2_DAT = ps2_dat_drive;
 // 
 // /*****************************************************************************
-//  *                              Internal Modules                             *
+//  *                              internal Modules                             *
 //  *****************************************************************************/
 // 
 // 
@@ -2128,15 +2172,15 @@
 // ===== src/input_source/Altera_UP_PS2_Data_In.v =====
 // /*****************************************************************************
 //  *                                                                           *
-//  * Module:       Altera_UP_PS2_Data_In                                       *
-//  * Description:                                                              *
-//  *      This module accepts incoming data from a PS2 core.                   *
+//  * module:       Altera_UP_PS2_Data_In                                       *
+//  * description:                                                              *
+//  *      this module accepts incoming data from a PS2 core.                   *
 //  *                                                                           *
 //  *****************************************************************************/
 // 
 // 
 // module Altera_UP_PS2_Data_In (
-// 	// Inputs
+// 	// inputs
 // 	clk,
 // 	reset,
 // 
@@ -2147,23 +2191,23 @@
 // 	ps2_clk_negedge,
 // 	ps2_data,
 // 
-// 	// Bidirectionals
+// 	// bidirectionals
 // 
-// 	// Outputs
+// 	// outputs
 // 	received_data,
-// 	received_data_en			// If 1 - new data has been received
+// 	received_data_en			// if 1 - new data has been received
 // );
 // 
 // 
 // /*****************************************************************************
-//  *                           Parameter Declarations                          *
+//  *                           parameter Declarations                          *
 //  *****************************************************************************/
 // 
 // 
 // /*****************************************************************************
-//  *                             Port Declarations                             *
+//  *                             port Declarations                             *
 //  *****************************************************************************/
-// // Inputs
+// // inputs
 // input				clk;
 // input				reset;
 // 
@@ -2174,15 +2218,15 @@
 // input				ps2_clk_negedge;
 // input			 	ps2_data;
 // 
-// // Bidirectionals
+// // bidirectionals
 // 
-// // Outputs
+// // outputs
 // output reg	[7:0]	received_data;
 // 
 // output reg		 	received_data_en;
 // 
 // /*****************************************************************************
-//  *                           Constant Declarations                           *
+//  *                           constant Declarations                           *
 //  *****************************************************************************/
 // // states
 // localparam	PS2_STATE_0_IDLE			= 3'h0,
@@ -2192,18 +2236,18 @@
 // 			PS2_STATE_4_STOP_IN			= 3'h4;
 // 
 // /*****************************************************************************
-//  *                 Internal wires and registers Declarations                 *
+//  *                 internal wires and registers Declarations                 *
 //  *****************************************************************************/
-// // Internal Wires
+// // internal Wires
 // reg			[3:0]	data_count;
 // reg			[7:0]	data_shift_reg;
 // 
-// // State Machine Registers
+// // state Machine Registers
 // reg			[2:0]	ns_ps2_receiver;
 // reg			[2:0]	s_ps2_receiver;
 // 
 // /*****************************************************************************
-//  *                         Finite State Machine(s)                           *
+//  *                         finite State Machine(s)                           *
 //  *****************************************************************************/
 // 
 // always @(posedge clk)
@@ -2216,7 +2260,7 @@
 // 
 // always @(*)
 // begin
-// 	// Defaults
+// 	// defaults
 // 	ns_ps2_receiver = PS2_STATE_0_IDLE;
 // 
 //     case (s_ps2_receiver)
@@ -2269,7 +2313,7 @@
 // end
 // 
 // /*****************************************************************************
-//  *                             Sequential logic                              *
+//  *                             sequential logic                              *
 //  *****************************************************************************/
 // 
 // 
@@ -2313,12 +2357,12 @@
 // end
 // 
 // /*****************************************************************************
-//  *                            Combinational logic                            *
+//  *                            combinational logic                            *
 //  *****************************************************************************/
 // 
 // 
 // /*****************************************************************************
-//  *                              Internal Modules                             *
+//  *                              internal Modules                             *
 //  *****************************************************************************/
 // 
 // 
@@ -2346,7 +2390,7 @@
 // );
 //     localparam [2:0] START = 3'd0, SELECT = 3'd1, MATH = 3'd2,
 //                      MOVING = 3'd3, WIN = 3'd4, LOSE = 3'd5;
-//     // Packed RGB, three bits per channel.
+//     // packed RGB, three bits per channel.
 //     localparam [8:0] BACKGROUND = 9'b000_000_001, PANEL = 9'b001_001_010,
 //                      TEXT = 9'b111_111_111, PLAYER = 9'b001_110_101,
 //                      GUARD = 9'b111_011_100, MONEY = 9'b111_110_011,
@@ -2359,25 +2403,55 @@
 //         .VGA_SYNC_N(VGA_SYNC_N), .x(x), .y(y)
 //     );
 // 
-//     // Snapshot game signals once per frame; all use the same 50 MHz clock.
+//     // snapshot game signals once per frame; all use the same 50 MHz clock.
 //     reg [2:0] state, player, guard, money, target, elevator1, elevator2;
 //     reg moving1, moving2;
 //     reg [3:0] operandA, operandB;
 //     reg [1:0] operation;
 //     always @(posedge clock) begin
 //         if (!reset || (VGA_CLK && x == 10'd799 && y == 10'd524)) begin
-//             state <= !reset ? START : gamestate;
-//             player <= !reset ? 3'd0 : playerfloor;
-//             guard <= !reset ? 3'd7 : guardfloor;
-//             money <= !reset ? 3'd0 : moneyfloor;
-//             target <= !reset ? 3'd0 : targetfloor;
-//             elevator1 <= !reset ? 3'd0 : currentfloor1;
-//             elevator2 <= !reset ? 3'd0 : currentfloor2;
+//             if (!reset)
+//                 state <= START;
+//             else
+//                 state <= gamestate;
+//             if (!reset)
+//                 player <= 3'd0;
+//             else
+//                 player <= playerfloor;
+//             if (!reset)
+//                 guard <= 3'd7;
+//             else
+//                 guard <= guardfloor;
+//             if (!reset)
+//                 money <= 3'd0;
+//             else
+//                 money <= moneyfloor;
+//             if (!reset)
+//                 target <= 3'd0;
+//             else
+//                 target <= targetfloor;
+//             if (!reset)
+//                 elevator1 <= 3'd0;
+//             else
+//                 elevator1 <= currentfloor1;
+//             if (!reset)
+//                 elevator2 <= 3'd0;
+//             else
+//                 elevator2 <= currentfloor2;
 //             moving1 <= reset && busy1;
 //             moving2 <= reset && busy2;
-//             operandA <= !reset ? 4'd0 : A;
-//             operandB <= !reset ? 4'd0 : B;
-//             operation <= !reset ? 2'd0 : operator;
+//             if (!reset)
+//                 operandA <= 4'd0;
+//             else
+//                 operandA <= A;
+//             if (!reset)
+//                 operandB <= 4'd0;
+//             else
+//                 operandB <= B;
+//             if (!reset)
+//                 operation <= 2'd0;
+//             else
+//                 operation <= operator;
 //         end
 //     end
 // 
@@ -2401,7 +2475,7 @@
 //         endcase
 //     end
 // 
-//     // Eight rows of 40 pixels, with floor 7 at the top.
+//     // eight rows of 40 pixels, with floor 7 at the top.
 //     wire [9:0] buildingY = y - 10'd112;
 //     reg [2:0] floorNumber;
 //     reg [5:0] rowY;
@@ -2433,7 +2507,10 @@
 //         color = BACKGROUND;
 //         ink = TEXT;
 //         if (x >= 10'd32 && x < 10'd608 && y >= 10'd112 && y < 10'd432) begin
-//             color = rowY < 6'd2 ? BACKGROUND : PANEL;
+//             if (rowY < 6'd2)
+//                 color = BACKGROUND;
+//             else
+//                 color = PANEL;
 //             if (rowY >= 6'd12 && rowY < 6'd28) begin
 //                 textY = rowY - 6'd12;
 //                 if (x >= 10'd64 && x < 10'd80)
@@ -2443,9 +2520,17 @@
 //                 end else if (x >= 10'd256 && x < 10'd272 && floorNumber == guard) begin
 //                     textLine[127:120] = "G"; ink = GUARD;
 //                 end else if (x >= 10'd352 && x < 10'd368 && floorNumber == elevator1) begin
-//                     textLine[127:120] = "1"; ink = moving1 ? ELEVATOR : TEXT;
+//                     textLine[127:120] = "1";
+//                     if (moving1)
+//                         ink = ELEVATOR;
+//                     else
+//                         ink = TEXT;
 //                 end else if (x >= 10'd448 && x < 10'd464 && floorNumber == elevator2) begin
-//                     textLine[127:120] = "2"; ink = moving2 ? ELEVATOR : TEXT;
+//                     textLine[127:120] = "2";
+//                     if (moving2)
+//                         ink = ELEVATOR;
+//                     else
+//                         ink = TEXT;
 //                 end else if (x >= 10'd544 && x < 10'd560 && floorNumber == money &&
 //                              state != START && state != 3'd6) begin
 //                     textLine[127:120] = "$"; ink = MONEY;
@@ -2486,13 +2571,22 @@
 //         textIndex = textX[7:4];
 //     end
 // 
-//     assign {VGA_R, VGA_G, VGA_B} = VGA_BLANK_N ? (glyphOn ? ink : color) : 9'd0;
+//     reg [8:0] pixelColor;
+//     always @* begin
+//         if (!VGA_BLANK_N)
+//             pixelColor = 9'd0;
+//         else if (glyphOn)
+//             pixelColor = ink;
+//         else
+//             pixelColor = color;
+//     end
+//     assign {VGA_R, VGA_G, VGA_B} = pixelColor;
 // endmodule
 
 
 // ===== src/vga/vga_font.v =====
-// // Five columns and seven rows per glyph, most significant bit at top left.
-// module vga_font (input [7:0] character, input [2:0] x, y, output pixel);
+// // five columns and seven rows per glyph, most significant bit at top left.
+// module vga_font (input [7:0] character, input [2:0] x, y, output reg pixel);
 //     reg [34:0] glyph;
 //     always @(*) begin
 //         case (character)
@@ -2541,7 +2635,12 @@
 //             default: glyph = 35'd0;
 //         endcase
 //     end
-//     assign pixel = (x < 3'd5 && y < 3'd7) ? glyph[34 - 5 * y - x] : 1'b0;
+//     always @* begin
+//         if (x < 3'd5 && y < 3'd7)
+//             pixel = glyph[34 - 5 * y - x];
+//         else
+//             pixel = 1'b0;
+//     end
 // endmodule
 
 
@@ -2560,7 +2659,7 @@
 //             y <= 10'd0;
 //         end else begin
 //             VGA_CLK <= ~VGA_CLK;
-//             // Change pixel data on the falling edge of VGA_CLK.
+//             // change pixel data on the falling edge of VGA_CLK.
 //             if (VGA_CLK) begin
 //                 if (x == 10'd799) begin
 //                     x <= 10'd0;
