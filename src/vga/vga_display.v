@@ -187,7 +187,7 @@ module vga_display (
     wire npcDot = carY < 6'd16 && dotIndex < riderCount &&
                   npcSprite(dotX, dotY);
 
-    // eight queue spots fit between the guard and the left elevator's exit area.
+    // eight queue spots fit between the guard and the left elevator.
     wire [3:0] floorWaiting = floorWaitingCounts[4 * floorNumber +: 4];
     wire [7:0] waitingDots;
     genvar spot;
@@ -201,10 +201,9 @@ module vga_display (
     end endgenerate
     wire waitingDot = |waitingDots;
 
-    // draw exit dots in the halls outside the two cars.
-    wire [1:0] exitSlotA = ~x[4:3];
-    wire exitHallA = x >= 10'd192 && x < 10'd224 &&
-                     floorNumber == exitFloorA && exitSlotA < exitCountA;
+    // draw exit dots immediately to the right of each car.
+    wire exitHallA = x >= 10'd256 && x < 10'd288 &&
+                     floorNumber == exitFloorA && x[4:3] < exitCountA;
     wire exitHallB = x >= 10'd416 && x < 10'd448 &&
                      floorNumber == exitFloorB && x[4:3] < exitCountB;
     wire exitDot = (exitHallA || exitHallB) && rowY >= 6'd16 && rowY < 6'd24 &&
